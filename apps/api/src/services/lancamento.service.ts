@@ -82,6 +82,7 @@ export interface CreateLancamentoData {
     | 'ATRASADO';
   valor_pago?: number;
   data_pagamento?: string;
+  forma_pagamento?: 'PIX' | 'BOLETO' | 'CARTAO_CREDITO' | 'CARTAO_DEBITO' | 'TRANSFERENCIA' | 'DINHEIRO' | 'OUTRO';
   // Controle interno e integração Asaas
   controle_interno?: boolean;
   gerar_boleto?: boolean;
@@ -748,6 +749,7 @@ export class LancamentoService {
         data_pagamento: data.data_pagamento
           ? parseBrazilDateTime(data.data_pagamento)
           : null,
+        forma_pagamento: data.forma_pagamento ?? null,
         tipo_repeticao: 'NENHUMA',
         organization_id: organizationId,
         categoria_id: data.categoria_id,
@@ -1119,6 +1121,8 @@ export class LancamentoService {
       updateData.data_pagamento = data.data_pagamento
         ? parseBrazilDateTime(data.data_pagamento)
         : null;
+    if (data.forma_pagamento !== undefined)
+      updateData.forma_pagamento = data.forma_pagamento;
     if (data.categoria_id !== undefined)
       updateData.categoria_id = data.categoria_id;
     if (data.conta_bancaria_id !== undefined)

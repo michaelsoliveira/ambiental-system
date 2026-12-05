@@ -62,6 +62,24 @@ docker compose --env-file .env.local -f docker-compose.local.yml exec api /seed-
 O seed de desenvolvimento recria usuarios e dados de exemplo. Nao o execute em uma base que voce queira preservar.
 O usuario inicial criado pelo seed e `michaelsoliveira@gmail.com`, com senha `secret`; altere-o ou remova-o em qualquer ambiente compartilhado.
 
+## Desenvolvimento com Docker e hot reload
+
+Para desenvolver dentro dos containers sem reconstruir ou reiniciar a cada alteracao, execute:
+
+```powershell
+npm run docker:dev
+```
+
+A API e o frontend iniciam em modo de desenvolvimento e os arquivos do repositorio sao montados nos containers. Alteracoes em `apps/`, `packages/` e `config/` sao detectadas automaticamente. Os logs permanecem no terminal; em outro terminal, use `npm run docker:dev:logs` se necessario.
+
+Para encerrar, use:
+
+```powershell
+npm run docker:dev:down
+```
+
+Na primeira execucao, as dependencias de desenvolvimento serao instaladas na imagem. Quando `package.json` ou `pnpm-lock.yaml` mudar, execute novamente `npm run docker:dev`; o script ja refaz o build.
+
 ## Desenvolvimento sem Docker para Node.js
 
 Use o Docker apenas para PostgreSQL e Redis, e execute API/web no host:

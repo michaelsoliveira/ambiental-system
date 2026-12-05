@@ -74,6 +74,7 @@ export const lancamentoCreateSchema = z.object({
     .refine(val => !val || !isNaN(Date.parse(val)), 'Data de pagamento inválida')
     .transform(val => val === '' ? undefined : val)
     .optional(),
+  forma_pagamento: z.enum(['PIX', 'BOLETO', 'CARTAO_CREDITO', 'CARTAO_DEBITO', 'TRANSFERENCIA', 'DINHEIRO', 'OUTRO']).optional(),
   status_lancamento: z.enum(['PENDENTE', 'CONFIRMADO', 'PAGO', 'CANCELADO', 'ATRASADO']).default('PENDENTE'),
   periodicidade: z
     .enum(['DIARIA', 'SEMANAL', 'QUINZENAL', 'MENSAL', 'BIMESTRAL', 'TRIMESTRAL', 'SEMESTRAL', 'ANUAL'])

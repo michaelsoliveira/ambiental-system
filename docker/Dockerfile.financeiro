@@ -35,6 +35,9 @@ ENV NEXT_TELEMETRY_DISABLED=1
 ENV PORT=3000
 
 COPY --from=builder --chown=nextjs:nodejs /app/apps/financeiro/.next/standalone ./
+# O servidor standalone do Next 15 ainda consulta manifestos de rotas em
+# `.next/server` (incluindo a rota gerada para favicon.ico).
+COPY --from=builder --chown=nextjs:nodejs /app/apps/financeiro/.next/server ./apps/financeiro/.next/server
 COPY --from=builder --chown=nextjs:nodejs /app/apps/financeiro/.next/static ./apps/financeiro/.next/static
 COPY --from=builder --chown=nextjs:nodejs /app/apps/financeiro/public ./apps/financeiro/public
 

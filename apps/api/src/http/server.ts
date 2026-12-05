@@ -31,6 +31,7 @@ import { getOrganizations } from '@/http/routes/common/orgs/get-organizations'
 import { shutdownOrganization } from '@/http/routes/common/orgs/shutdown-organization'
 import { transferOrganization } from '@/http/routes/common/orgs/transfer-organization'
 import { updateOrganization } from '@/http/routes/common/orgs/update-organization'
+import { perfilEmpresaRoutes } from '@/http/routes/common/orgs/perfil-empresa'
 import { createParceiro } from '@/http/routes/financeiro/parceiro/create-parceiro'
 import { deleteParceiro } from '@/http/routes/financeiro/parceiro/delete-parceiro'
 import { getParceiro } from '@/http/routes/financeiro/parceiro/get-parceiro'
@@ -220,6 +221,7 @@ app.register(getMembership)
 app.register(getOrganization)
 app.register(getOrganizations)
 app.register(updateOrganization)
+app.register(perfilEmpresaRoutes)
 app.register(shutdownOrganization)
 app.register(transferOrganization)
 

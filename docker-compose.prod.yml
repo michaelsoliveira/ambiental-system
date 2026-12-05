@@ -10,7 +10,7 @@
 # Omnichannel: Redis + Evolution API (WhatsApp) + oc-worker (filas) + oc-beat (watchdog).
 # Sem oc-worker/oc-beat, envio/IA caem no fallback in-process da API (menos confiável).
 
-name: ambiental
+version: "3.8"
 
 x-api-env: &api-env
   NODE_ENV: production

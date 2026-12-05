@@ -135,10 +135,10 @@ const baseNavItems: Array<NavItem> = [
         icon: 'folder',
       },
       {
-        title: 'Usuários',
-        org: false,
-        url: '/users',
-        icon: 'users',
+        title: 'Perfil da empresa',
+        org: true,
+        url: '/perfil-empresa',
+        icon: 'settings',
       },
     ]
   },
