@@ -69,6 +69,7 @@ export function DadosLancamentoTab({
   const valor = watch('valor')
   const dataVencimento = watch('data_vencimento')
   const parcelasAtuais = watch('parcelas')
+  const pago = watch('pago')
 
   const tiposOptions = [
     { label: 'Receita', value: 'RECEITA' },
@@ -498,7 +499,14 @@ export function DadosLancamentoTab({
               <FormControl>
                 <Checkbox 
                   checked={field.value}
-                  onCheckedChange={field.onChange}
+                  onCheckedChange={(checked) => {
+                    field.onChange(checked)
+                    if (checked && !form.getValues('data_pagamento')) {
+                      setValue('data_pagamento', new Date().toISOString().slice(0, 10), {
+                        shouldDirty: true,
+                      })
+                    }
+                  }}
                 />
               </FormControl>
               <FormLabel className="font-normal cursor-pointer mb-0">
@@ -508,6 +516,21 @@ export function DadosLancamentoTab({
             </FormItem>
           )}
         />
+        {pago && (
+          <FormField
+            control={form.control}
+            name="data_pagamento"
+            render={({ field }) => (
+              <FormItem className="mt-4 max-w-xs">
+                <FormLabel>Data do pagamento</FormLabel>
+                <FormControl>
+                  <Input type="date" {...field} value={field.value ?? ''} />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+        )}
       </div>
 
       {/* Seção 8: Observações */}

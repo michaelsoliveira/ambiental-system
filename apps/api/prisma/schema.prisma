@@ -35,6 +35,7 @@ model User {
   notificacoes           NotificacaoCondicionante[]
   auditorias_notificacao AuditoriaNotificacao[]
   auditorias_licenca     AuditoriaLicenca[]
+  auditorias_perfil_empresa PerfilEmpresaAuditoria[]
   fiscalizacoes          Fiscalizacao[]
 
   @@map("users")
@@ -129,6 +130,8 @@ model Organization {
   patrimonioDocumentos    PatrimonioDocumento[]
   patrimonioPassivos      PatrimonioPassivo[]
   landingSite             LandingSite?
+  perfilEmpresa           PerfilEmpresa?
+  perfilEmpresaAuditorias PerfilEmpresaAuditoria[]
 
   // Omnichannel
   ocCanais           OcCanal[]
@@ -167,6 +170,33 @@ model LandingSite {
   organization Organization @relation(fields: [organization_id], references: [id], onDelete: Cascade)
 
   @@map("landing_sites")
+  @@schema("common")
+}
+
+model PerfilEmpresa {
+  id              String   @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  organization_id String   @unique @db.Uuid
+  created_at      DateTime @default(now()) @db.Timestamp(6)
+  updated_at      DateTime @updatedAt @db.Timestamp(6)
+  logo_url        String?  @db.VarChar(2048)
+  cor_primaria    String?  @db.VarChar(7)
+  cor_secundaria  String?  @db.VarChar(7)
+  dados           Json     @default("{}")
+  organization    Organization @relation(fields: [organization_id], references: [id], onDelete: Cascade)
+  @@map("perfis_empresa")
+  @@schema("common")
+}
+
+model PerfilEmpresaAuditoria {
+  id              String   @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  organization_id String   @db.Uuid
+  user_id         String   @db.Uuid
+  created_at      DateTime @default(now()) @db.Timestamp(6)
+  alteracoes      Json
+  organization    Organization @relation(fields: [organization_id], references: [id], onDelete: Cascade)
+  user            User     @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  @@index([organization_id, created_at])
+  @@map("perfis_empresa_auditoria")
   @@schema("common")
 }
 
@@ -477,6 +507,7 @@ model Lancamento {
   valor_pago         Decimal?          @db.Decimal(15, 2)
   pago               Boolean           @default(false)
   data_pagamento     DateTime?
+  forma_pagamento    String?           @db.VarChar(30)
   forma_parcelamento FormaParcelamento @default(UNICA)
   numero_parcelas    Int               @default(1)
   status_lancamento  StatusLancamento  @default(PENDENTE)
