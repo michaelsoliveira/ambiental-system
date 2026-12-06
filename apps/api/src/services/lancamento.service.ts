@@ -87,6 +87,8 @@ export interface CreateLancamentoData {
   controle_interno?: boolean;
   gerar_boleto?: boolean;
   permitir_pix?: boolean;
+  multa_percentual?: number | null;
+  juros_mensal_percentual?: number | null;
   // Recorrência
   tipo_repeticao?: 'NENHUMA' | 'RECORRENTE' | 'PARCELADO';
   periodicidade?:
@@ -727,6 +729,23 @@ export class LancamentoService {
     this.validateParcelas(data, parcelas);
     const primeiraParcela = parcelas[0];
 
+    const pago = Boolean(data.pago)
+    const statusLancamento = pago ? 'PAGO' : data.status_lancamento
+    const valorPago =
+      pago
+        ? new Decimal(
+            data.valor_pago != null && !Number.isNaN(Number(data.valor_pago))
+              ? Number(data.valor_pago)
+              : data.valor,
+          )
+        : null
+    const dataPagamento =
+      pago && data.data_pagamento
+        ? parseBrazilDateTime(data.data_pagamento)
+        : pago
+          ? parseBrazilDateTime(dataLancamento)
+          : null
+
     const lancamento = await client.lancamento.create({
       data: {
         numero: data.numero,
@@ -741,14 +760,12 @@ export class LancamentoService {
         descricao: data.descricao,
         observacoes: data.observacoes ?? null,
         valor: new Decimal(data.valor),
-        valor_pago: data.valor_pago ? new Decimal(data.valor_pago) : null,
+        valor_pago: valorPago,
         forma_parcelamento: data.forma_parcelamento,
         numero_parcelas: data.numero_parcelas,
-        status_lancamento: data.status_lancamento,
-        pago: data.pago,
-        data_pagamento: data.data_pagamento
-          ? parseBrazilDateTime(data.data_pagamento)
-          : null,
+        status_lancamento: statusLancamento,
+        pago,
+        data_pagamento: dataPagamento,
         forma_pagamento: data.forma_pagamento ?? null,
         tipo_repeticao: 'NENHUMA',
         organization_id: organizationId,
@@ -760,6 +777,9 @@ export class LancamentoService {
         controle_interno: data.controle_interno ?? false,
         gerar_boleto: data.gerar_boleto ?? false,
         permitir_pix: data.permitir_pix ?? false,
+        multa_percentual: data.multa_percentual != null ? new Decimal(data.multa_percentual) : null,
+        juros_mensal_percentual:
+          data.juros_mensal_percentual != null ? new Decimal(data.juros_mensal_percentual) : null,
       },
     });
 
@@ -875,6 +895,12 @@ export class LancamentoService {
     const dueDate =
       (data.data_vencimento ?? '').split('T')[0] ??
       new Date().toISOString().split('T')[0]!;
+    // Juros/multa: do lançamento ou, na falta, os padrões da organização (só boleto/PIX com vencimento).
+    const multa = data.multa_percentual ?? (config?.multa_padrao_percentual != null ? Number(config.multa_padrao_percentual) : null);
+    const juros =
+      data.juros_mensal_percentual ??
+      (config?.juros_padrao_mensal_percentual != null ? Number(config.juros_padrao_mensal_percentual) : null);
+    const permiteMulta = config?.permiteMulta ?? true;
     const response = await asaas.criarCobranca({
       customer: customerId,
       value: data.valor,
@@ -882,6 +908,8 @@ export class LancamentoService {
       description: data.descricao,
       billingType,
       externalReference: lancamento.id,
+      finePercent: permiteMulta ? multa : null,
+      interestMonthlyPercent: permiteMulta ? juros : null,
     });
 
     return {
@@ -1106,10 +1134,6 @@ export class LancamentoService {
     if (data.observacoes !== undefined)
       updateData.observacoes = data.observacoes ?? null;
     if (data.valor !== undefined) updateData.valor = new Decimal(data.valor);
-    if (data.valor_pago !== undefined)
-      updateData.valor_pago = data.valor_pago
-        ? new Decimal(data.valor_pago)
-        : null;
     if (data.forma_parcelamento !== undefined)
       updateData.forma_parcelamento = data.forma_parcelamento;
     if (data.numero_parcelas !== undefined)
@@ -1117,12 +1141,55 @@ export class LancamentoService {
     if (data.status_lancamento !== undefined)
       updateData.status_lancamento = data.status_lancamento;
     if (data.pago !== undefined) updateData.pago = data.pago;
-    if (data.data_pagamento !== undefined)
-      updateData.data_pagamento = data.data_pagamento
-        ? parseBrazilDateTime(data.data_pagamento)
-        : null;
     if (data.forma_pagamento !== undefined)
       updateData.forma_pagamento = data.forma_pagamento;
+
+    const pagoFinal =
+      data.pago !== undefined ? Boolean(data.pago) : lancamentoExistente.pago;
+
+    if (data.pago === false) {
+      updateData.valor_pago = null;
+      updateData.data_pagamento = null;
+      if (
+        data.status_lancamento === undefined &&
+        lancamentoExistente.status_lancamento === 'PAGO'
+      ) {
+        updateData.status_lancamento = 'PENDENTE';
+      }
+    } else if (pagoFinal) {
+      const valorBase =
+        data.valor !== undefined
+          ? Number(data.valor)
+          : lancamentoExistente.valor.toNumber();
+
+      if (data.valor_pago !== undefined && data.valor_pago != null) {
+        updateData.valor_pago = new Decimal(data.valor_pago);
+      } else if (data.pago === true && lancamentoExistente.valor_pago == null) {
+        updateData.valor_pago = new Decimal(valorBase);
+      }
+
+      if (data.data_pagamento !== undefined) {
+        updateData.data_pagamento = data.data_pagamento
+          ? parseBrazilDateTime(data.data_pagamento)
+          : null;
+      } else if (data.pago === true && !lancamentoExistente.data_pagamento) {
+        updateData.data_pagamento = new Date();
+      }
+
+      if (data.pago === true) {
+        updateData.status_lancamento = 'PAGO';
+      }
+    } else {
+      if (data.valor_pago !== undefined) {
+        updateData.valor_pago =
+          data.valor_pago != null ? new Decimal(data.valor_pago) : null;
+      }
+      if (data.data_pagamento !== undefined) {
+        updateData.data_pagamento = data.data_pagamento
+          ? parseBrazilDateTime(data.data_pagamento)
+          : null;
+      }
+    }
     if (data.categoria_id !== undefined)
       updateData.categoria_id = data.categoria_id;
     if (data.conta_bancaria_id !== undefined)

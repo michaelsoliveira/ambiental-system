@@ -194,7 +194,14 @@ export function DashboardFinanceiroPage() {
         return categoria.tipo === 'DESPESA' && nome.includes(termo)
       })
       .reduce((total: number, categoria: any) => total + Number(categoria.total ?? 0), 0)
-  const custoFixo = custoPorNome('fix')
+  const despesasFixas = seriesData?.despesas_fixas as
+    | { total: number; pago: number; em_aberto: number; quantidade: number; previsto_mensal: number; recorrencias_ativas: number; por_categoria: { categoria_nome: string; total: number }[] }
+    | undefined
+  // Fonte: lançamentos recorrentes + categorias "fixas" (backend); fallback antigo por nome da categoria.
+  const custoFixo = despesasFixas?.total ?? custoPorNome('fix')
+  const detalheFixo = despesasFixas
+    ? `${despesasFixas.quantidade} lançamento(s) · previsto ${Money({ value: despesasFixas.previsto_mensal })}/mês (${despesasFixas.recorrencias_ativas} recorrência(s))`
+    : 'Categorias de despesa fixa'
   const custoOperacional = custoPorNome('operacional')
   const serieGrafico = serie.map((item: any) => ({
     ...item,
@@ -329,7 +336,7 @@ export function DashboardFinanceiroPage() {
         <MetricCard title="Folha líquida" value={Money({ value: kpis.folha_liquida_mes })} icon={ReceiptText} tone="violet" detail="Conforme status selecionado" />
         <MetricCard title="Parceiros" value={kpis.total_parceiros} icon={WalletCards} tone="amber" detail="Total cadastrado" />
         <MetricCard title="Funcionários ativos" value={kpis.total_funcionarios_ativos} icon={UsersRound} tone="blue" detail="Equipe ativa" />
-        <MetricCard title="Custo fixo" value={Money({ value: custoFixo })} icon={Landmark} tone="violet" detail="Categorias de despesa fixa" />
+        <MetricCard title="Custo fixo" value={Money({ value: custoFixo })} icon={Landmark} tone="violet" detail={detalheFixo} />
         <MetricCard title="Custo operacional" value={Money({ value: custoOperacional })} icon={Settings2} tone="amber" detail="Categorias operacionais" />
       </div>
 

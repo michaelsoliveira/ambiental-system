@@ -70,6 +70,31 @@ export function DadosLancamentoTab({
   const dataVencimento = watch('data_vencimento')
   const parcelasAtuais = watch('parcelas')
   const pago = watch('pago')
+  const multaValor = watch('multa_valor')
+  const jurosValor = watch('juros_valor')
+
+  const todayLocalDate = () => {
+    const parts = new Intl.DateTimeFormat('en-CA', {
+      timeZone: 'America/Sao_Paulo',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+    }).formatToParts(new Date())
+    const get = (type: string) => parts.find((p) => p.type === type)?.value ?? '01'
+    return `${get('year')}-${get('month')}-${get('day')}`
+  }
+
+  const parseMoney = (raw?: string | null) => {
+    const n = parseFloat(String(raw ?? '').replace(',', '.'))
+    return Number.isFinite(n) ? n : 0
+  }
+
+  const recalcularValorPago = (multa?: string, juros?: string, baseValor?: string) => {
+    const previsto = parseMoney(baseValor ?? valor)
+    const m = parseMoney(multa ?? multaValor)
+    const j = parseMoney(juros ?? jurosValor)
+    return (previsto + m + j).toFixed(2)
+  }
 
   const tiposOptions = [
     { label: 'Receita', value: 'RECEITA' },
@@ -253,7 +278,7 @@ export function DadosLancamentoTab({
             name="valor"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>Valor *</FormLabel>
+                <FormLabel>Valor previsto *</FormLabel>
                 <FormControl>
                   <div className="relative">
                     <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground text-sm">
@@ -434,6 +459,38 @@ export function DadosLancamentoTab({
                 </FormItem>
               )}
             />
+            {(form.watch('gerar_boleto') || form.watch('permitir_pix')) && (
+              <div className="grid w-full grid-cols-1 gap-4 sm:grid-cols-2">
+                <FormField
+                  control={form.control}
+                  name="multa_percentual"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Multa após o vencimento (%)</FormLabel>
+                      <FormControl>
+                        <Input inputMode="decimal" placeholder="Ex.: 2" {...field} value={field.value ?? ''} />
+                      </FormControl>
+                      <FormDescription>Cobrada uma vez sobre o valor. Vazio = padrão da organização.</FormDescription>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                <FormField
+                  control={form.control}
+                  name="juros_mensal_percentual"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Juros ao mês após o vencimento (%)</FormLabel>
+                      <FormControl>
+                        <Input inputMode="decimal" placeholder="Ex.: 1" {...field} value={field.value ?? ''} />
+                      </FormControl>
+                      <FormDescription>Proporcional aos dias de atraso (máx. 10% a.m.).</FormDescription>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              </div>
+            )}
           </div>
         )}
       </div>
@@ -489,22 +546,43 @@ export function DadosLancamentoTab({
         </div>
       </div>
 
-      {/* Seção 7: Status */}
-      <div>
+      {/* Seção 7: Pagamento (valor real pode diferir do previsto — ex. juros/multa) */}
+      <div className="space-y-4">
         <FormField
           control={form.control}
           name="pago"
           render={({ field }) => (
             <FormItem className="flex items-center gap-2">
               <FormControl>
-                <Checkbox 
+                <Checkbox
                   checked={field.value}
                   onCheckedChange={(checked) => {
-                    field.onChange(checked)
-                    if (checked && !form.getValues('data_pagamento')) {
-                      setValue('data_pagamento', new Date().toISOString().slice(0, 10), {
-                        shouldDirty: true,
-                      })
+                    const next = Boolean(checked)
+                    field.onChange(next)
+                    if (next) {
+                      setValue('status_lancamento', 'PAGO', { shouldDirty: true })
+                      if (!form.getValues('data_pagamento')) {
+                        setValue('data_pagamento', todayLocalDate(), { shouldDirty: true })
+                      }
+                      if (!form.getValues('valor_pago')) {
+                        setValue(
+                          'valor_pago',
+                          recalcularValorPago(
+                            form.getValues('multa_valor'),
+                            form.getValues('juros_valor'),
+                            form.getValues('valor'),
+                          ),
+                          { shouldDirty: true },
+                        )
+                      }
+                    } else {
+                      if (form.getValues('status_lancamento') === 'PAGO') {
+                        setValue('status_lancamento', 'PENDENTE', { shouldDirty: true })
+                      }
+                      setValue('data_pagamento', '', { shouldDirty: true })
+                      setValue('valor_pago', '', { shouldDirty: true })
+                      setValue('multa_valor', '', { shouldDirty: true })
+                      setValue('juros_valor', '', { shouldDirty: true })
                     }
                   }}
                 />
@@ -516,20 +594,128 @@ export function DadosLancamentoTab({
             </FormItem>
           )}
         />
+
         {pago && (
-          <FormField
-            control={form.control}
-            name="data_pagamento"
-            render={({ field }) => (
-              <FormItem className="mt-4 max-w-xs">
-                <FormLabel>Data do pagamento</FormLabel>
-                <FormControl>
-                  <Input type="date" {...field} value={field.value ?? ''} />
-                </FormControl>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
+          <div className="rounded-md border border-border bg-muted/30 p-4 space-y-4">
+            <p className="text-sm text-muted-foreground">
+              O valor previsto do lançamento permanece o mesmo. Informe o valor realmente
+              pago — útil em financiamentos com atraso (juros e multa).
+            </p>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-x-4 gap-y-4">
+              <FormField
+                control={form.control}
+                name="data_pagamento"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Data do pagamento *</FormLabel>
+                    <FormControl>
+                      <Input type="date" {...field} value={field.value ?? ''} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name="valor_pago"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Valor pago *</FormLabel>
+                    <FormControl>
+                      <div className="relative">
+                        <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground text-sm">
+                          R$
+                        </span>
+                        <Input
+                          type="number"
+                          step="0.01"
+                          min="0"
+                          placeholder="0.00"
+                          className="pl-10"
+                          {...field}
+                          value={field.value ?? ''}
+                        />
+                      </div>
+                    </FormControl>
+                    <FormDescription>
+                      Previsto: R$ {parseMoney(valor).toFixed(2)}
+                    </FormDescription>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name="multa_valor"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Multa (R$)</FormLabel>
+                    <FormControl>
+                      <div className="relative">
+                        <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground text-sm">
+                          R$
+                        </span>
+                        <Input
+                          type="number"
+                          step="0.01"
+                          min="0"
+                          placeholder="0.00"
+                          className="pl-10"
+                          {...field}
+                          value={field.value ?? ''}
+                          onChange={(e) => {
+                            field.onChange(e)
+                            setValue(
+                              'valor_pago',
+                              recalcularValorPago(e.target.value, form.getValues('juros_valor')),
+                              { shouldDirty: true },
+                            )
+                          }}
+                        />
+                      </div>
+                    </FormControl>
+                    <FormDescription>Opcional — soma no valor pago</FormDescription>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name="juros_valor"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Juros (R$)</FormLabel>
+                    <FormControl>
+                      <div className="relative">
+                        <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground text-sm">
+                          R$
+                        </span>
+                        <Input
+                          type="number"
+                          step="0.01"
+                          min="0"
+                          placeholder="0.00"
+                          className="pl-10"
+                          {...field}
+                          value={field.value ?? ''}
+                          onChange={(e) => {
+                            field.onChange(e)
+                            setValue(
+                              'valor_pago',
+                              recalcularValorPago(form.getValues('multa_valor'), e.target.value),
+                              { shouldDirty: true },
+                            )
+                          }}
+                        />
+                      </div>
+                    </FormControl>
+                    <FormDescription>Opcional — soma no valor pago</FormDescription>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            </div>
+          </div>
         )}
       </div>
 

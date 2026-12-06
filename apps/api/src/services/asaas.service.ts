@@ -24,6 +24,10 @@ export interface AsaasCobrancaParams {
   description: string
   billingType: 'BOLETO' | 'PIX' | 'CREDIT_CARD' | 'DEBIT_CARD'
   externalReference?: string
+  /** multa após o vencimento, em % do valor */
+  finePercent?: number | null
+  /** juros após o vencimento, em % ao mês */
+  interestMonthlyPercent?: number | null
 }
 
 export interface AsaasPaymentResponse {
@@ -94,6 +98,8 @@ export class AsaasService {
       dueDate: params.dueDate,
       description: params.description,
       ...(params.externalReference && { externalReference: params.externalReference }),
+      ...(params.finePercent ? { fine: { value: params.finePercent, type: 'PERCENTAGE' } } : {}),
+      ...(params.interestMonthlyPercent ? { interest: { value: params.interestMonthlyPercent } } : {}),
     }
 
     const response = await fetch(`${this.baseUrl}/payments`, {

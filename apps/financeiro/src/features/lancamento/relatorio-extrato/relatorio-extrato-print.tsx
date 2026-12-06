@@ -2,20 +2,9 @@
 
 import { formatCurrency, formatDate } from '@/lib/export-utils'
 
-interface RelatorioData {
-  lancamentos: Array<{
-    id: string
-    numero: string
-    tipo: 'RECEITA' | 'DESPESA' | 'TRANSFERENCIA'
-    data: string
-    descricao: string
-    valor: number
-    categoria?: { nome: string } | null
-    parceiro_nome?: string | null
-  }>
-  saldo_anterior: number
-  saldo_final: number
-}
+import type { RelatorioExtratoData } from './relatorio-extrato-utils'
+
+type RelatorioData = RelatorioExtratoData
 
 interface RelatorioExtratoPrintProps {
   data: RelatorioData

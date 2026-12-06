@@ -526,6 +526,9 @@ model Lancamento {
   boleto_url             String? @db.VarChar(500)
   boleto_linha_digitavel String? @db.VarChar(100)
   pix_qrcode_url         String? @db.VarChar(500)
+  /// Multa (%) e juros (% ao mês) após o vencimento — enviados ao Asaas na cobrança
+  multa_percentual       Decimal? @db.Decimal(5, 2)
+  juros_mensal_percentual Decimal? @db.Decimal(5, 2)
 
   // Recorrente
   periodicidade            Periodicidade?
@@ -821,6 +824,9 @@ model ConfiguracaoFinanceira {
   gerarDreAutomatico Boolean @default(false)
   permiteDesconto    Boolean @default(true)
   permiteMulta       Boolean @default(true)
+  /// Padrões de cobrança após vencimento (usados quando o lançamento não define)
+  multa_padrao_percentual       Decimal? @db.Decimal(5, 2)
+  juros_padrao_mensal_percentual Decimal? @db.Decimal(5, 2)
   asaas_api_key      String? @db.VarChar(255) // API key do Asaas por organização
 
   organization Organization @relation(fields: [organization_id], references: [id], onDelete: Cascade)

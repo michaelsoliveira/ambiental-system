@@ -93,6 +93,15 @@ export const lancamentoCreateSchema = z.object({
     (v) => (v === true || v === 'true' || v === '1'),
     z.boolean()
   ).optional().default(false),
+  // Multa (%) e juros (% a.m.) após o vencimento, enviados ao Asaas na cobrança
+  multa_percentual: z.preprocess(
+    (v) => (v === '' || v == null ? undefined : Number(String(v).replace(',', '.'))),
+    z.number().min(0).max(100).optional(),
+  ),
+  juros_mensal_percentual: z.preprocess(
+    (v) => (v === '' || v == null ? undefined : Number(String(v).replace(',', '.'))),
+    z.number().min(0).max(10).optional(),
+  ),
   parcelas: z.array(parcelaInputSchema).optional(),
 })
 
