@@ -6,6 +6,7 @@ import { UnauthorizedError } from '@/http/routes/_errors/unauthorized-error'
 import { getUserPermissions } from '@/utils/get-user-permissions'
 import { LancamentoService } from '@/services/lancamento.service'
 import { addDaysToDateOnly } from '@/utils/date-only'
+import { prisma } from '@/lib/prisma'
 
 export async function getLancamentosRelatorio(app: FastifyInstance) {
   app
@@ -101,6 +102,61 @@ export async function getLancamentosRelatorio(app: FastifyInstance) {
           data_fim: filters.data_fim,
         })
         
+        // Parcelamento: "PARC 03/06" e quantas faltam pagar (ata 03/2026).
+        // Dois modelos coexistem: lançamentos-filhos (parcela_atual/lancamento_origem_id)
+        // ou um lançamento com linhas na tabela `parcelas`.
+        const ehPago = (x: { pago?: boolean | null; status_lancamento?: string | null; status_parcela?: string | null }) =>
+          Boolean(x.pago) || x.status_lancamento === 'PAGO' || x.status_parcela === 'PAGO'
+        const origens = [
+          ...new Set(
+            lancamentos
+              .filter((l: any) => (l.numero_parcelas ?? 1) > 1 && l.parcela_atual)
+              .map((l: any) => (l.lancamento_origem_id ?? l.id) as string),
+          ),
+        ]
+        const serie = origens.length
+          ? await prisma.lancamento.findMany({
+              where: {
+                organization_id: organization.id,
+                OR: [{ id: { in: origens } }, { lancamento_origem_id: { in: origens } }],
+              },
+              select: { id: true, lancamento_origem_id: true, pago: true, status_lancamento: true },
+            })
+          : []
+        const pagasPorOrigem = new Map<string, number>()
+        for (const x of serie) {
+          const k = x.lancamento_origem_id ?? x.id
+          if (ehPago(x)) pagasPorOrigem.set(k, (pagasPorOrigem.get(k) ?? 0) + 1)
+        }
+        const semSerie = lancamentos.filter((l: any) => !((l.numero_parcelas ?? 1) > 1 && l.parcela_atual)).map((l: any) => l.id)
+        const linhasParcela = semSerie.length
+          ? await prisma.parcela.findMany({
+              where: { organization_id: organization.id, lancamento_id: { in: semSerie } },
+              select: { lancamento_id: true, numero_parcela: true, pago: true, status_parcela: true },
+            })
+          : []
+        const parcelasPorLanc = new Map<string, { total: number; pagas: number; proxima: number | null }>()
+        for (const p of linhasParcela) {
+          const c = parcelasPorLanc.get(p.lancamento_id) ?? { total: 0, pagas: 0, proxima: null }
+          c.total += 1
+          if (ehPago(p)) c.pagas += 1
+          else c.proxima = c.proxima == null ? p.numero_parcela : Math.min(c.proxima, p.numero_parcela)
+          parcelasPorLanc.set(p.lancamento_id, c)
+        }
+        for (const l of lancamentos as any[]) {
+          if ((l.numero_parcelas ?? 1) > 1 && l.parcela_atual) {
+            const total = l.numero_parcelas as number
+            const pagas = pagasPorOrigem.get(l.lancamento_origem_id ?? l.id) ?? 0
+            l.parcelamento = { atual: l.parcela_atual, total, pagas, restantes: Math.max(0, total - pagas) }
+          } else {
+            const c = parcelasPorLanc.get(l.id)
+            l.parcelamento =
+              c && c.total > 1
+                ? { atual: c.proxima ?? c.total, total: c.total, pagas: c.pagas, restantes: c.total - c.pagas }
+                : null
+          }
+        }
+
         // Calcular saldo anterior (lançamentos antes da data inicial)
         let saldoAnterior = 0
         if (filters.data_inicio) {

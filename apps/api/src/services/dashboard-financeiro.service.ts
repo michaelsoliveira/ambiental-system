@@ -225,7 +225,10 @@ export class DashboardFinanceiroService {
       }),
     )
 
+    const despesasFixas = await this.getDespesasFixas(organizationId, monthStart, monthEnd, statusWhere)
+
     return {
+      despesas_fixas: despesasFixas,
       serie_mensal: Array.from(map.values()),
       categorias: categoriasDetalhe.sort((a, b) => b.total - a.total).slice(0, 8),
       filtros: {
@@ -236,6 +239,95 @@ export class DashboardFinanceiroService {
         status: item.status,
         total: item._count._all,
       })),
+    }
+  }
+
+  /**
+   * Despesas fixas da competência (ata 03/2026 — card "Custo fixo" do dashboard).
+   * Fixa = lançamento gerado por recorrência OU de categoria (ou categoria-mãe) com "fix" no nome.
+   * `previsto_mensal` = soma das recorrências de despesa ativas, normalizada para o mês.
+   */
+  private async getDespesasFixas(
+    organizationId: string,
+    monthStart: Date,
+    monthEnd: Date,
+    statusWhere: Record<string, unknown>,
+  ) {
+    const semAcento = (t: string) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+    const categorias = await prisma.categoriaFinanceira.findMany({
+      where: { organization_id: organizationId },
+      select: { id: true, nome: true, parent_id: true },
+    })
+    const porId = new Map(categorias.map((c) => [c.id, c]))
+    const ehFixa = (id: string) => {
+      let c = porId.get(id)
+      const vistos = new Set<string>()
+      while (c && !vistos.has(c.id)) {
+        if (semAcento(c.nome).includes('fix')) return true
+        vistos.add(c.id)
+        c = c.parent_id ? porId.get(c.parent_id) : undefined
+      }
+      return false
+    }
+    const idsFixas = categorias.filter((c) => ehFixa(c.id)).map((c) => c.id)
+
+    const lancamentos = await prisma.lancamento.findMany({
+      where: {
+        organization_id: organizationId,
+        ...statusWhere,
+        tipo: 'DESPESA',
+        data: { gte: monthStart, lte: monthEnd },
+        OR: [
+          { lancamento_recorrente_id: { not: null } },
+          { tipo_repeticao: 'RECORRENTE' },
+          { forma_parcelamento: 'RECORRENTE' },
+          ...(idsFixas.length ? [{ categoria_id: { in: idsFixas } }] : []),
+        ],
+      },
+      select: { id: true, descricao: true, valor: true, pago: true, status_lancamento: true, categoria_id: true },
+    })
+
+    const recorrentes = await prisma.lancamentoRecorrente.findMany({
+      where: {
+        organization_id: organizationId,
+        tipo: 'DESPESA',
+        ativo: true,
+        data_inicio: { lte: monthEnd },
+        OR: [{ data_fim: null }, { data_fim: { gte: monthStart } }],
+      },
+      select: { valor: true, periodicidade: true },
+    })
+    const fatorMensal: Record<string, number> = {
+      DIARIA: 30, SEMANAL: 52 / 12, QUINZENAL: 2, MENSAL: 1, BIMESTRAL: 1 / 2,
+      TRIMESTRAL: 1 / 3, SEMESTRAL: 1 / 6, ANUAL: 1 / 12,
+    }
+    const previsto = recorrentes.reduce(
+      (t, r) => t + Number(r.valor) * (fatorMensal[String(r.periodicidade)] ?? 1),
+      0,
+    )
+
+    const porCategoria = new Map<string, number>()
+    let total = 0
+    let pago = 0
+    for (const l of lancamentos) {
+      const v = Number(l.valor)
+      total += v
+      if (l.pago || l.status_lancamento === 'PAGO') pago += v
+      const nome = porId.get(l.categoria_id)?.nome ?? 'Sem categoria'
+      porCategoria.set(nome, (porCategoria.get(nome) ?? 0) + v)
+    }
+
+    return {
+      total,
+      pago,
+      em_aberto: total - pago,
+      quantidade: lancamentos.length,
+      previsto_mensal: Math.round(previsto * 100) / 100,
+      recorrencias_ativas: recorrentes.length,
+      por_categoria: [...porCategoria.entries()]
+        .map(([categoria_nome, valor]) => ({ categoria_nome, total: valor }))
+        .sort((a, b) => b.total - a.total)
+        .slice(0, 6),
     }
   }
 

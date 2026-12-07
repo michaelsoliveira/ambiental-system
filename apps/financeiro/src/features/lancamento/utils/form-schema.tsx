@@ -21,10 +21,29 @@ export const lancamentoSchema = z.object({
   pago: z.boolean().default(false),
   data_pagamento: z.string().optional(),
   status_lancamento: z.enum(['PENDENTE', 'CONFIRMADO', 'PAGO', 'CANCELADO', 'ATRASADO']).default('PENDENTE'),
+  /** Data em que o pagamento ocorreu (obrigatória na prática quando pago=true) */
+  data_pagamento: z.string().optional(),
+  /**
+   * Valor efetivamente pago. Pode diferir do valor previsto (ex.: financiamento com
+   * juros/multa por atraso). Mantém o `valor` como previsto.
+   */
+  valor_pago: z
+    .string()
+    .optional()
+    .refine(
+      (val) => val == null || val === '' || (!isNaN(parseFloat(val)) && parseFloat(val) >= 0),
+      'Valor pago inválido',
+    ),
+  /** Auxiliares de UI (R$) — somados ao valor previsto para sugerir valor_pago */
+  multa_valor: z.string().optional(),
+  juros_valor: z.string().optional(),
   // Controle interno e integração Asaas
   controle_interno: z.boolean().default(false),
   gerar_boleto: z.boolean().default(false),
   permitir_pix: z.boolean().default(false),
+  /** % de multa e % de juros ao mês após o vencimento (boleto/PIX via Asaas) */
+  multa_percentual: z.string().nullish(),
+  juros_mensal_percentual: z.string().nullish(),
   observacoes: z.string().nullish(),
   parcelas: z.array(z.object({
     id: z.string().optional(),

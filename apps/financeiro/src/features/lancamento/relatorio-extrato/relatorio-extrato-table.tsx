@@ -45,6 +45,7 @@ export function RelatorioExtratoTable({
   const saldoFinalExibido = mostrarSaldoAnterior
     ? data.saldo_final
     : data.saldo_final - data.saldo_anterior
+  const resumo = resumirReceitasDespesas(data.lancamentos)
 
   return (
     <div className="border rounded-lg overflow-hidden">
@@ -73,6 +74,30 @@ export function RelatorioExtratoTable({
         </div>
       </div>
 
+      <div className="grid grid-cols-1 gap-3 border-b p-4 sm:grid-cols-3">
+        <div className="rounded-md border p-3">
+          <p className="text-xs uppercase text-muted-foreground">Receitas</p>
+          <p className="text-lg font-semibold text-green-700">{formatCurrency(resumo.receitas)}</p>
+          <p className="text-xs text-muted-foreground">
+            Recebido {formatCurrency(resumo.receitasPagas)} · a receber {formatCurrency(resumo.receitasAbertas)}
+          </p>
+        </div>
+        <div className="rounded-md border p-3">
+          <p className="text-xs uppercase text-muted-foreground">Despesas</p>
+          <p className="text-lg font-semibold text-red-700">{formatCurrency(resumo.despesas)}</p>
+          <p className="text-xs text-muted-foreground">
+            Pago {formatCurrency(resumo.despesasPagas)} · a pagar {formatCurrency(resumo.despesasAbertas)}
+          </p>
+        </div>
+        <div className="rounded-md border p-3">
+          <p className="text-xs uppercase text-muted-foreground">Resultado</p>
+          <p className={`text-lg font-semibold ${resumo.resultado >= 0 ? 'text-green-700' : 'text-red-700'}`}>
+            {formatCurrency(resumo.resultado)}
+          </p>
+          <p className="text-xs text-muted-foreground">Receitas − despesas (sem transferências)</p>
+        </div>
+      </div>
+
       <div className="overflow-x-auto">
         <Table>
           <TableHeader>
@@ -82,6 +107,7 @@ export function RelatorioExtratoTable({
               <TableHead>Classificação</TableHead>
               <TableHead>Pessoa</TableHead>
               <TableHead>Descrição do lançamento</TableHead>
+              <TableHead>Parcela</TableHead>
               <TableHead className="text-right">Valor</TableHead>
               <TableHead className="text-right">Saldo</TableHead>
             </TableRow>
@@ -89,7 +115,7 @@ export function RelatorioExtratoTable({
           <TableBody>
             {mostrarSaldoAnterior && (
               <TableRow className="bg-muted/50">
-                <TableCell colSpan={6} className="font-medium">
+                <TableCell colSpan={9} className="font-medium">
                   Saldo anterior:
                 </TableCell>
                 <TableCell className="text-right font-medium">
@@ -104,6 +130,7 @@ export function RelatorioExtratoTable({
                 saldoAtual -= lanc.valor
               }
 
+              const sit = situacao(lanc)
               return (
                 <TableRow key={lanc.id}>
                   <TableCell className="whitespace-nowrap text-xs leading-5">
@@ -116,6 +143,16 @@ export function RelatorioExtratoTable({
                   <TableCell>{lanc.categoria?.nome || '---'}</TableCell>
                   <TableCell>{lanc.parceiro_nome || '---'}</TableCell>
                   <TableCell>{lanc.descricao}</TableCell>
+                  <TableCell className="whitespace-nowrap">
+                    {rotuloParcela(lanc.parcelamento) ? (
+                      <>
+                        <span className="font-mono text-xs">{rotuloParcela(lanc.parcelamento)}</span>
+                        <span className="block text-xs text-muted-foreground">{resumoParcelas(lanc.parcelamento)}</span>
+                      </>
+                    ) : (
+                      '—'
+                    )}
+                  </TableCell>
                   <TableCell
                     className={`text-right ${
                       lanc.tipo === 'DESPESA' ? 'text-red-600' : 'text-green-600'

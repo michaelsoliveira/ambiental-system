@@ -130,7 +130,11 @@ export function LancamentoForm({
 
   const onSubmit: SubmitHandler<LancamentoFormValues> = async (data) => {
     try {
-      const payload = { ...data }
+      const {
+        multa_valor: _multaValor,
+        juros_valor: _jurosValor,
+        ...payload
+      } = data
 
       if (
         payload.forma_parcelamento !== 'UNICA' &&
@@ -142,6 +146,25 @@ export function LancamentoForm({
           return total + (Number.isNaN(val) ? 0 : val)
         }, 0)
         payload.valor = somaParcelas.toFixed(2)
+      }
+
+      if (payload.pago) {
+        payload.status_lancamento = 'PAGO'
+        if (!payload.data_pagamento) {
+          toast.error('Informe a data do pagamento.')
+          setCurrentTab('dados')
+          setShowErrorWarning(true)
+          return
+        }
+        if (!payload.valor_pago) {
+          payload.valor_pago = payload.valor
+        }
+      } else {
+        payload.valor_pago = undefined
+        payload.data_pagamento = undefined
+        if (payload.status_lancamento === 'PAGO') {
+          payload.status_lancamento = 'PENDENTE'
+        }
       }
 
       if (!isValid || Object.keys(errors).length > 0) {

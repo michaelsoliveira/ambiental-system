@@ -78,8 +78,19 @@ export const getColumns = (onRowClick?: (row: any) => void): ColumnDef<any>[] =>
     size: 120,
     cell: ({ row }) => {
       const valor = row.original.valor || 0;
+      const valorPago = row.original.valor_pago;
+      const pago = row.original.pago;
       const tipo = row.original.tipo;
       const isNegative = tipo === 'DESPESA';
+      const exibir =
+        pago && valorPago != null && Number(valorPago) > 0
+          ? Number(valorPago)
+          : valor;
+      const divergente =
+        pago &&
+        valorPago != null &&
+        Number(valorPago) > 0 &&
+        Number(valorPago) !== Number(valor);
 
       return (
         <div
@@ -87,8 +98,18 @@ export const getColumns = (onRowClick?: (row: any) => void): ColumnDef<any>[] =>
             isNegative ? 'text-red-600 dark:text-red-400' : 'text-green-600 dark:text-green-400'
           }`}
           onClick={() => onRowClick?.(row.original)}
+          title={
+            divergente
+              ? `Previsto: ${formatCurrency(valor)} · Pago: ${formatCurrency(Number(valorPago))}`
+              : undefined
+          }
         >
-          {isNegative ? '-' : '+'} {formatCurrency(valor)}
+          {isNegative ? '-' : '+'} {formatCurrency(exibir)}
+          {divergente ? (
+            <span className="ml-1 text-[10px] font-normal text-muted-foreground">
+              (pago)
+            </span>
+          ) : null}
         </div>
       );
     }

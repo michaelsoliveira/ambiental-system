@@ -26,6 +26,9 @@ interface LancamentoRelatorio {
     nome: string
   } | null
   parceiro_nome?: string | null
+  status_lancamento?: string | null
+  /** parcelamento (ex.: PARC 03/06) e quantas faltam pagar */
+  parcelamento?: { atual: number; total: number; pagas: number; restantes: number } | null
 }
 
 interface GetLancamentosRelatorioResponse {

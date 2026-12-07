@@ -8,6 +8,15 @@ import React from 'react'
 import { Button } from '@/components/ui/button'
 import { formatCurrency, formatDate } from '@/lib/export-utils'
 
+import {
+  MARCA,
+  type RelatorioExtratoData,
+  resumirReceitasDespesas,
+  resumoParcelas,
+  rotuloParcela,
+  situacao,
+} from './relatorio-extrato-utils'
+
 /**
  * react-pdf não faz overflow-wrap em sequências longas sem espaço; o texto
  * “vaza” para a coluna ao lado. Quebramos em linhas de N caracteres.
@@ -47,6 +56,8 @@ interface RelatorioExtratoPDFProps {
   filtrosAplicados?: string[]
   empresa?: { nome: string; logoUrl: string | null }
 }
+
+const BORDA = '#D9E5D0'
 
 const styles = StyleSheet.create({
   page: {
@@ -160,6 +171,15 @@ const styles = StyleSheet.create({
   },
 })
 
+function Cell({ style, children, sub, textStyle }: { style: any; children: React.ReactNode; sub?: string | null; textStyle?: any }) {
+  return (
+    <View style={style}>
+      <Text style={[styles.td, textStyle]} wrap>{children}</Text>
+      {sub ? <Text style={styles.tdSub}>{sub}</Text> : null}
+    </View>
+  )
+}
+
 function PDFDocument({
   data,
   mostrarSaldoAnterior = true,
@@ -171,6 +191,10 @@ function PDFDocument({
   const saldoFinalExibido = mostrarSaldoAnterior
     ? data.saldo_final
     : data.saldo_final - data.saldo_anterior
+  const resumo = resumirReceitasDespesas(data.lancamentos)
+  const logoSrc = typeof window !== 'undefined' ? `${window.location.origin}${MARCA.logo}` : MARCA.logo
+  const geradoEm = `${new Date().toLocaleDateString('pt-BR')} às ${new Date().toLocaleTimeString('pt-BR')}`
+  const parcelados = data.lancamentos.filter((l) => l.parcelamento && l.parcelamento.total > 1)
 
   return (
     <Document>
@@ -191,78 +215,110 @@ function PDFDocument({
           )}
         </View>
 
-        <View style={styles.summary}>
-          {mostrarSaldoAnterior && (
-            <View>
-              <Text style={styles.summaryLabel}>Saldo anterior:</Text>
-              <Text style={styles.summaryItem}>{formatCurrency(data.saldo_anterior)}</Text>
+        {/* Relação de receitas e despesas */}
+        <View style={styles.cards}>
+          <View style={styles.card}>
+            <Text style={styles.cardLabel}>Receitas</Text>
+            <Text style={[styles.cardValor, styles.receita]}>{formatCurrency(resumo.receitas)}</Text>
+            <Text style={styles.cardDetalhe}>Recebido {formatCurrency(resumo.receitasPagas)} · a receber {formatCurrency(resumo.receitasAbertas)}</Text>
+          </View>
+          <View style={styles.card}>
+            <Text style={styles.cardLabel}>Despesas</Text>
+            <Text style={[styles.cardValor, styles.despesa]}>{formatCurrency(resumo.despesas)}</Text>
+            <Text style={styles.cardDetalhe}>Pago {formatCurrency(resumo.despesasPagas)} · a pagar {formatCurrency(resumo.despesasAbertas)}</Text>
+          </View>
+          <View style={styles.card}>
+            <Text style={styles.cardLabel}>Resultado (receitas − despesas)</Text>
+            <Text style={[styles.cardValor, resumo.resultado >= 0 ? styles.receita : styles.despesa]}>{formatCurrency(resumo.resultado)}</Text>
+          </View>
+          {mostrarSaldoAnterior ? (
+            <View style={styles.card}>
+              <Text style={styles.cardLabel}>Saldo anterior</Text>
+              <Text style={styles.cardValor}>{formatCurrency(data.saldo_anterior)}</Text>
             </View>
-          )}
-          <View>
-            <Text style={styles.summaryLabel}>Saldo final:</Text>
-            <Text style={styles.summaryItem}>{formatCurrency(saldoFinalExibido)}</Text>
+          ) : null}
+          <View style={[styles.card, styles.cardUltimo]}>
+            <Text style={styles.cardLabel}>Saldo final</Text>
+            <Text style={styles.cardValor}>{formatCurrency(saldoFinalExibido)}</Text>
           </View>
         </View>
 
-        <View style={styles.table}>
-          <View style={styles.tableHeader}>
-            <View style={styles.colData}>
-              <Text style={[styles.cellText, styles.textCenter]}>Data</Text>
+        <Text style={styles.secao}>Lançamentos</Text>
+        <View style={styles.tableHeader} fixed>
+          <View style={styles.colData}><Text style={[styles.th, styles.center]}>Data</Text></View>
+          <View style={styles.colVenc}><Text style={[styles.th, styles.center]}>Vencimento</Text></View>
+          <View style={styles.colPgto}><Text style={[styles.th, styles.center]}>Pagamento</Text></View>
+          <View style={styles.colCodigo}><Text style={[styles.th, styles.center]}>Código</Text></View>
+          <View style={styles.colClassif}><Text style={styles.th}>Classificação</Text></View>
+          <View style={styles.colPessoa}><Text style={styles.th}>Pessoa</Text></View>
+          <View style={styles.colDesc}><Text style={styles.th}>Descrição</Text></View>
+          <View style={styles.colParc}><Text style={[styles.th, styles.center]}>Parcela</Text></View>
+          <View style={styles.colValor}><Text style={[styles.th, styles.right]}>Valor</Text></View>
+          <View style={styles.colSaldo}><Text style={[styles.th, styles.right]}>Saldo</Text></View>
+        </View>
+
+        {mostrarSaldoAnterior && (
+          <View style={[styles.tableRow, { backgroundColor: MARCA.verdeClaro }]}>
+            <View style={{ width: '84%' }}><Text style={[styles.td, { fontFamily: 'Helvetica-Bold' }]}>Saldo anterior</Text></View>
+            <View style={{ width: '16%' }}><Text style={[styles.td, styles.right, { fontFamily: 'Helvetica-Bold' }]}>{formatCurrency(data.saldo_anterior)}</Text></View>
+          </View>
+        )}
+
+        {data.lancamentos.map((lanc, i) => {
+          if (lanc.tipo === 'RECEITA') saldoAtual += lanc.valor
+          else if (lanc.tipo === 'DESPESA') saldoAtual -= lanc.valor
+          const sit = situacao(lanc)
+          return (
+            <View key={lanc.id} style={[styles.tableRow, i % 2 ? styles.zebra : {}]} wrap={false}>
+              <Cell style={styles.colData} textStyle={styles.center}>{formatDate(lanc.data)}</Cell>
+              <Cell style={styles.colVenc} textStyle={[styles.center, sit === 'VENCIDO' ? styles.vencido : {}]}
+                sub={sit === 'VENCIDO' ? 'vencido' : null}>
+                {lanc.data_vencimento ? formatDate(lanc.data_vencimento) : '—'}
+              </Cell>
+              <Cell style={styles.colPgto} textStyle={styles.center} sub={sit !== 'PAGO' && sit !== 'CANCELADO' ? 'em aberto' : null}>
+                {lanc.data_pagamento ? formatDate(lanc.data_pagamento) : '—'}
+              </Cell>
+              <Cell style={styles.colCodigo} textStyle={styles.center}>{hardWrapForPdf(lanc.numero, 10)}</Cell>
+              <Cell style={styles.colClassif}>{lanc.categoria?.nome || '—'}</Cell>
+              <Cell style={styles.colPessoa}>{lanc.parceiro_nome || '—'}</Cell>
+              <Cell style={styles.colDesc}>{lanc.descricao}</Cell>
+              <Cell style={styles.colParc} textStyle={styles.center} sub={resumoParcelas(lanc.parcelamento)}>
+                {rotuloParcela(lanc.parcelamento) ?? '—'}
+              </Cell>
+              <Cell style={styles.colValor} textStyle={[styles.right, lanc.tipo === 'DESPESA' ? styles.despesa : lanc.tipo === 'RECEITA' ? styles.receita : {}]}>
+                {lanc.tipo === 'DESPESA' ? '-' : lanc.tipo === 'RECEITA' ? '+' : ''}
+                {formatCurrency(Math.abs(lanc.valor))}
+              </Cell>
+              <Cell style={styles.colSaldo} textStyle={styles.right}>{formatCurrency(saldoAtual)}</Cell>
             </View>
-            <View style={styles.colCodigo}>
-              <Text style={[styles.cellText, styles.textCenter]}>Código</Text>
+          )
+        })}
+
+        {resumo.porCategoria.length > 0 && (
+          <View wrap={false}>
+            <Text style={[styles.secao, { marginTop: 12 }]}>Relação de receitas e despesas por classificação</Text>
+            <View style={[styles.relRow, { backgroundColor: MARCA.verdeClaro }]}>
+              <Text style={[styles.relCat, { fontFamily: 'Helvetica-Bold' }]}>Classificação</Text>
+              <Text style={[styles.relNum, { fontFamily: 'Helvetica-Bold' }]}>Receitas</Text>
+              <Text style={[styles.relNum, { fontFamily: 'Helvetica-Bold' }]}>Despesas</Text>
+              <Text style={[styles.relNum, { fontFamily: 'Helvetica-Bold' }]}>Resultado</Text>
             </View>
-            <View style={styles.colClassif}>
-              <Text style={styles.cellText}>Classificação</Text>
-            </View>
-            <View style={styles.colPessoa}>
-              <Text style={styles.cellText}>Pessoa</Text>
-            </View>
-            <View style={styles.colDesc}>
-              <Text style={styles.cellText}>Descrição</Text>
-            </View>
-            <View style={styles.colValor}>
-              <Text style={[styles.cellText, styles.textRight]}>Valor</Text>
-            </View>
-            <View style={styles.colSaldo}>
-              <Text style={[styles.cellText, styles.textRight]}>Saldo</Text>
+            {resumo.porCategoria.map((c) => (
+              <View key={c.categoria} style={styles.relRow}>
+                <Text style={styles.relCat}>{c.categoria}</Text>
+                <Text style={[styles.relNum, styles.receita]}>{c.receitas ? formatCurrency(c.receitas) : '—'}</Text>
+                <Text style={[styles.relNum, styles.despesa]}>{c.despesas ? formatCurrency(c.despesas) : '—'}</Text>
+                <Text style={styles.relNum}>{formatCurrency(c.receitas - c.despesas)}</Text>
+              </View>
+            ))}
+            <View style={[styles.relRow, { backgroundColor: MARCA.verdeClaro }]}>
+              <Text style={[styles.relCat, { fontFamily: 'Helvetica-Bold' }]}>Total</Text>
+              <Text style={[styles.relNum, styles.receita, { fontFamily: 'Helvetica-Bold' }]}>{formatCurrency(resumo.receitas)}</Text>
+              <Text style={[styles.relNum, styles.despesa, { fontFamily: 'Helvetica-Bold' }]}>{formatCurrency(resumo.despesas)}</Text>
+              <Text style={[styles.relNum, { fontFamily: 'Helvetica-Bold' }]}>{formatCurrency(resumo.resultado)}</Text>
             </View>
           </View>
-
-          {mostrarSaldoAnterior && (
-            <View style={[styles.tableRow, styles.saldoAnteriorRow]}>
-              <View style={styles.colData}>
-                <Text style={[styles.cellText, styles.textCenter]}>-</Text>
-              </View>
-              <View style={styles.colCodigo}>
-                <Text style={[styles.cellText, styles.textCenter]}>-</Text>
-              </View>
-              <View style={styles.colClassif}>
-                <Text style={styles.cellText}>-</Text>
-              </View>
-              <View style={styles.colPessoa}>
-                <Text style={styles.cellText}>-</Text>
-              </View>
-              <View style={styles.colDesc}>
-                <Text style={styles.cellText}>Saldo anterior:</Text>
-              </View>
-              <View style={styles.colValor}>
-                <Text style={[styles.cellText, styles.textRight]}>-</Text>
-              </View>
-              <View style={styles.colSaldo}>
-                <Text style={[styles.cellText, styles.textRight]}>
-                  {formatCurrency(data.saldo_anterior)}
-                </Text>
-              </View>
-            </View>
-          )}
-
-          {data.lancamentos.map((lanc) => {
-            if (lanc.tipo === 'RECEITA') {
-              saldoAtual += lanc.valor
-            } else if (lanc.tipo === 'DESPESA') {
-              saldoAtual -= lanc.valor
-            }
+        )}
 
             return (
               <View key={lanc.id} style={styles.tableRow}>
@@ -303,12 +359,13 @@ function PDFDocument({
                   </Text>
                 </View>
               </View>
-            )
-          })}
-        </View>
+            ))}
+          </View>
+        )}
 
-        <View style={styles.footer}>
-          <Text>Relatório gerado automaticamente pelo sistema</Text>
+        <View style={styles.footer} fixed>
+          <Text>{MARCA.nome} · {MARCA.slogan}</Text>
+          <Text render={({ pageNumber, totalPages }) => `Página ${pageNumber} de ${totalPages}`} />
         </View>
       </Page>
     </Document>

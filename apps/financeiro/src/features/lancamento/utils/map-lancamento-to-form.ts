@@ -41,6 +41,9 @@ export function mapLancamentoToFormValues(initialData?: any): LancamentoFormValu
       initialData?.controle_interno ?? (initialData?.tipo ?? 'DESPESA') === 'DESPESA',
     gerar_boleto: initialData?.gerar_boleto ?? false,
     permitir_pix: initialData?.permitir_pix ?? false,
+    multa_percentual: initialData?.multa_percentual != null ? String(initialData.multa_percentual) : '',
+    juros_mensal_percentual:
+      initialData?.juros_mensal_percentual != null ? String(initialData.juros_mensal_percentual) : '',
     data: initialData?.data
       ? toLocalDateString(initialData.data)
       : toLocalDateString(new Date()),
@@ -49,6 +52,15 @@ export function mapLancamentoToFormValues(initialData?: any): LancamentoFormValu
       : '',
     descricao: initialData?.descricao ?? '',
     valor: initialData?.valor?.toString() ?? '',
+    valor_pago:
+      initialData?.valor_pago != null && initialData.valor_pago !== ''
+        ? String(initialData.valor_pago)
+        : '',
+    data_pagamento: initialData?.data_pagamento
+      ? toLocalDateString(initialData.data_pagamento)
+      : '',
+    multa_valor: '',
+    juros_valor: '',
     categoria_id: resolveRelationId(initialData?.categoria_id, initialData?.categoria),
     conta_bancaria_id: resolveRelationId(
       initialData?.conta_bancaria_id,
