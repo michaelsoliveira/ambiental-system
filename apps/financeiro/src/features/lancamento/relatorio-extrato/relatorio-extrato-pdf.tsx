@@ -1,6 +1,6 @@
 'use client'
 
-import { BlobProvider,Document, Page, StyleSheet, Text, View } from '@react-pdf/renderer'
+import { BlobProvider,Document, Image, Page, StyleSheet, Text, View } from '@react-pdf/renderer'
 import { FileText } from 'lucide-react'
 import { useCallback, useEffect, useRef,useState } from 'react'
 import React from 'react'
@@ -28,6 +28,9 @@ interface RelatorioData {
     numero: string
     tipo: 'RECEITA' | 'DESPESA' | 'TRANSFERENCIA'
     data: string
+    created_at: string
+    data_vencimento: string | null
+    data_pagamento: string | null
     descricao: string
     valor: number
     categoria?: { nome: string } | null
@@ -42,6 +45,7 @@ interface RelatorioExtratoPDFProps {
   mostrarSaldoAnterior?: boolean
   periodoLabel?: string
   filtrosAplicados?: string[]
+  empresa?: { nome: string; logoUrl: string | null }
 }
 
 const styles = StyleSheet.create({
@@ -56,6 +60,21 @@ const styles = StyleSheet.create({
     borderBottomColor: '#000',
     borderBottomStyle: 'solid',
     paddingBottom: 10,
+  },
+  brand: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: 10,
+  },
+  logo: {
+    width: 36,
+    height: 36,
+    objectFit: 'contain',
+    marginRight: 8,
+  },
+  companyName: {
+    fontSize: 10,
+    fontWeight: 'bold',
   },
   title: {
     fontSize: 18,
@@ -146,6 +165,7 @@ function PDFDocument({
   mostrarSaldoAnterior = true,
   periodoLabel,
   filtrosAplicados,
+  empresa,
 }: RelatorioExtratoPDFProps) {
   let saldoAtual = mostrarSaldoAnterior ? data.saldo_anterior : 0
   const saldoFinalExibido = mostrarSaldoAnterior
@@ -156,6 +176,10 @@ function PDFDocument({
     <Document>
       <Page size="A4" style={styles.page}>
         <View style={styles.header}>
+          <View style={styles.brand}>
+            {empresa?.logoUrl && <Image src={empresa.logoUrl} style={styles.logo} />}
+            <Text style={styles.companyName}>{empresa?.nome || 'Ambiental System'}</Text>
+          </View>
           <Text style={styles.title}>Relatório de Extrato</Text>
           <Text style={styles.subtitle}>
             Gerado em: {new Date().toLocaleDateString('pt-BR')} às{' '}
@@ -244,7 +268,7 @@ function PDFDocument({
               <View key={lanc.id} style={styles.tableRow}>
                 <View style={styles.colData}>
                   <Text style={[styles.cellText, styles.textCenter]} wrap>
-                    {formatDate(lanc.data)}
+                    {`Lanç.: ${formatDate(lanc.data)}\nCriação: ${formatDate(lanc.created_at)}\nPagamento: ${lanc.data_pagamento ? formatDate(lanc.data_pagamento) : '---'}\nVencimento: ${lanc.data_vencimento ? formatDate(lanc.data_vencimento) : '---'}`}
                   </Text>
                 </View>
                 <View style={styles.colCodigo}>
@@ -356,6 +380,7 @@ export function RelatorioExtratoPDF({
   mostrarSaldoAnterior = true,
   periodoLabel,
   filtrosAplicados,
+  empresa,
 }: RelatorioExtratoPDFProps) {
   const [shouldGenerate, setShouldGenerate] = useState(false)
 
@@ -388,6 +413,7 @@ export function RelatorioExtratoPDF({
           mostrarSaldoAnterior={mostrarSaldoAnterior}
           periodoLabel={periodoLabel}
           filtrosAplicados={filtrosAplicados}
+          empresa={empresa}
         />
       }
     >

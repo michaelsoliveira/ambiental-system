@@ -744,7 +744,8 @@ export class LancamentoService {
         valor_pago: data.valor_pago ? new Decimal(data.valor_pago) : null,
         forma_parcelamento: data.forma_parcelamento,
         numero_parcelas: data.numero_parcelas,
-        status_lancamento: data.status_lancamento,
+        // Mantém o status e a flag de pagamento consistentes desde a criação.
+        status_lancamento: data.pago ? 'PAGO' : data.status_lancamento,
         pago: data.pago,
         data_pagamento: data.data_pagamento
           ? parseBrazilDateTime(data.data_pagamento)
@@ -1114,9 +1115,19 @@ export class LancamentoService {
       updateData.forma_parcelamento = data.forma_parcelamento;
     if (data.numero_parcelas !== undefined)
       updateData.numero_parcelas = data.numero_parcelas;
-    if (data.status_lancamento !== undefined)
-      updateData.status_lancamento = data.status_lancamento;
-    if (data.pago !== undefined) updateData.pago = data.pago;
+    const marcarComoPago =
+      data.pago === true || data.status_lancamento === 'PAGO';
+    const marcarComoNaoPago =
+      data.pago === false ||
+      (data.status_lancamento !== undefined && data.status_lancamento !== 'PAGO');
+
+    if (marcarComoPago) {
+      updateData.status_lancamento = 'PAGO';
+      updateData.pago = true;
+    } else if (marcarComoNaoPago) {
+      updateData.status_lancamento = data.status_lancamento ?? 'PENDENTE';
+      updateData.pago = false;
+    }
     if (data.data_pagamento !== undefined)
       updateData.data_pagamento = data.data_pagamento
         ? parseBrazilDateTime(data.data_pagamento)

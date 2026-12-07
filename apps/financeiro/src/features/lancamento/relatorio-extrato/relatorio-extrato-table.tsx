@@ -16,6 +16,9 @@ interface RelatorioData {
     numero: string
     tipo: 'RECEITA' | 'DESPESA' | 'TRANSFERENCIA'
     data: string
+    created_at: string
+    data_vencimento: string | null
+    data_pagamento: string | null
     descricao: string
     valor: number
     categoria?: { nome: string } | null
@@ -74,7 +77,7 @@ export function RelatorioExtratoTable({
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead>Data</TableHead>
+              <TableHead>Datas</TableHead>
               <TableHead>Código do lançamento</TableHead>
               <TableHead>Classificação</TableHead>
               <TableHead>Pessoa</TableHead>
@@ -103,7 +106,12 @@ export function RelatorioExtratoTable({
 
               return (
                 <TableRow key={lanc.id}>
-                  <TableCell>{formatDate(lanc.data)}</TableCell>
+                  <TableCell className="whitespace-nowrap text-xs leading-5">
+                    <div>Lançamento: {formatDate(lanc.data)}</div>
+                    <div>Criação: {formatDate(lanc.created_at)}</div>
+                    <div>Pagamento: {lanc.data_pagamento ? formatDate(lanc.data_pagamento) : '---'}</div>
+                    <div>Vencimento: {lanc.data_vencimento ? formatDate(lanc.data_vencimento) : '---'}</div>
+                  </TableCell>
                   <TableCell>{lanc.numero}</TableCell>
                   <TableCell>{lanc.categoria?.nome || '---'}</TableCell>
                   <TableCell>{lanc.parceiro_nome || '---'}</TableCell>

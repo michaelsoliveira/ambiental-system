@@ -33,6 +33,7 @@ import { useContaSelect } from '@/hooks/use-conta-select'
 import { useParceiroSelect } from '@/hooks/use-parceiro-select'
 import { useVeiculoSelect } from '@/hooks/use-veiculo-select'
 import { getLancamentosRelatorio } from '@/http/lancamento/get-lancamentos-relatorio'
+import { api } from '@/http/api-client'
 import { exportToCSV, exportToXLS, formatCurrency, formatDate, formatDateOnly } from '@/lib/export-utils'
 import { zodV4Resolver } from '@/lib/zod-v4-resolver'
 
@@ -68,6 +69,14 @@ const relatorioSchema = z.object({
 })
 
 type RelatorioFormData = z.infer<typeof relatorioSchema>
+
+type EmpresaRelatorio = {
+  nome_exibicao?: string | null
+  razao_social?: string | null
+  nome_fantasia?: string | null
+  logo_url?: string | null
+  logo_documentos_url?: string | null
+}
 
 const MESES = [
   { value: '1', label: 'Janeiro' },
@@ -224,6 +233,20 @@ export function LancamentoRelatorioExtrato() {
     enabled: !!slug && !!filters,
   })
 
+  const { data: perfilEmpresa } = useQuery({
+    queryKey: ['perfil-empresa', slug],
+    queryFn: async () => {
+      const result = await api.get(`organizations/${slug}/perfil-empresa`).json<{ perfil: EmpresaRelatorio | null }>()
+      return result.perfil
+    },
+    enabled: !!slug,
+  })
+
+  const empresaRelatorio = {
+    nome: perfilEmpresa?.nome_exibicao || perfilEmpresa?.nome_fantasia || perfilEmpresa?.razao_social || 'Ambiental System',
+    logoUrl: perfilEmpresa?.logo_documentos_url || perfilEmpresa?.logo_url || null,
+  }
+
   const form = useForm<RelatorioFormData>({
     resolver: zodV4Resolver(relatorioSchema) as any,
     defaultValues: {
@@ -353,6 +376,9 @@ export function LancamentoRelatorioExtrato() {
       
       return {
         Data: formatDate(lanc.data),
+        'Data de criação': formatDate(lanc.created_at),
+        'Data de pagamento': lanc.data_pagamento ? formatDate(lanc.data_pagamento) : '---',
+        Vencimento: lanc.data_vencimento ? formatDate(lanc.data_vencimento) : '---',
         'Código': lanc.numero,
         'Classificação': lanc.categoria?.nome || '---',
         'Pessoa': lanc.parceiro_nome || '---',
@@ -378,6 +404,9 @@ export function LancamentoRelatorioExtrato() {
       
       return {
         Data: formatDate(lanc.data),
+        'Data de criação': formatDate(lanc.created_at),
+        'Data de pagamento': lanc.data_pagamento ? formatDate(lanc.data_pagamento) : '---',
+        Vencimento: lanc.data_vencimento ? formatDate(lanc.data_vencimento) : '---',
         'Código': lanc.numero,
         'Classificação': lanc.categoria?.nome || '---',
         'Pessoa': lanc.parceiro_nome || '---',
@@ -782,6 +811,7 @@ export function LancamentoRelatorioExtrato() {
                     mostrarSaldoAnterior={mostrarSaldoAnterior}
                     periodoLabel={periodoLabel}
                     filtrosAplicados={filtrosAplicados}
+                    empresa={empresaRelatorio}
                   />
                   <label className="flex items-center gap-2 text-sm ml-2">
                     <Checkbox
@@ -814,6 +844,7 @@ export function LancamentoRelatorioExtrato() {
           mostrarSaldoAnterior={mostrarSaldoAnterior}
           periodoLabel={periodoLabel}
           filtrosAplicados={filtrosAplicados}
+          empresa={empresaRelatorio}
         />
       )}
     </div>

@@ -9,16 +9,21 @@ import { prisma } from '@/lib/prisma'
 import { landingMediaStorageService } from '@/services/landing-media-storage.service'
 import { getUserPermissions } from '@/utils/get-user-permissions'
 
+// O perfil pode ser preenchido gradualmente; os campos cadastrais só são
+// obrigatórios quando a organização decidir informá-los.
+const optionalCompanyText = z.string().trim().min(2).or(z.literal(''))
+const optionalCnpj = z.string().trim().min(14).or(z.literal(''))
+
 const perfilSchema = z.object({
   logo_url: z.string().url().or(z.literal('')).optional(),
   imagem_capa_url: z.string().url().or(z.literal('')).optional(),
   logo_documentos_url: z.string().url().or(z.literal('')).optional(),
   cor_primaria: z.string().regex(/^#[0-9A-Fa-f]{6}$/).optional(),
   cor_secundaria: z.string().regex(/^#[0-9A-Fa-f]{6}$/).optional(),
-  nome_exibicao: z.string().min(2),
-  razao_social: z.string().min(2),
-  nome_fantasia: z.string().min(2),
-  cnpj: z.string().min(14),
+  nome_exibicao: optionalCompanyText,
+  razao_social: optionalCompanyText,
+  nome_fantasia: optionalCompanyText,
+  cnpj: optionalCnpj,
   inscricao_estadual: z.string().optional(),
   inscricao_municipal: z.string().optional(),
   natureza_juridica: z.string().optional(),

@@ -501,6 +501,9 @@ export function DadosLancamentoTab({
                   checked={field.value}
                   onCheckedChange={(checked) => {
                     field.onChange(checked)
+                    setValue('status_lancamento', checked ? 'PAGO' : 'PENDENTE', {
+                      shouldDirty: true,
+                    })
                     if (checked && !form.getValues('data_pagamento')) {
                       setValue('data_pagamento', new Date().toISOString().slice(0, 10), {
                         shouldDirty: true,

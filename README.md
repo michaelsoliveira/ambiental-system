@@ -90,7 +90,7 @@ pnpm --filter @saas/api dev
 pnpm --filter @saas/financeiro dev
 ```
 
-Nesse modo, configure no `.env` uma `DATABASE_URL` apontando para `localhost:5432`, `REDIS_URL=redis://localhost:6379/0`, `NEXT_PUBLIC_API_URL=http://localhost:3333` e `NEXT_PUBLIC_APP_URL=http://localhost:3000`.
+Nesse modo, configure no `.env` uma `DATABASE_URL` apontando para `localhost:5432`, `REDIS_URL=redis://localhost:6379/0`, `NEXT_PUBLIC_API_URL=http://localhost:3333` e `NEXT_PUBLIC_APP_URL=http://localhost:3000`. Para upload de imagens, também é necessário um MinIO disponível em `MINIO_ENDPOINT`; com Docker local, ele já é iniciado junto com a stack em `http://localhost:9000` (console em `http://localhost:9001`).
 
 ## Instalacao em servidor (producao)
 
