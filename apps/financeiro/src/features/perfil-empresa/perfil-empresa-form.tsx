@@ -15,7 +15,7 @@ import { api } from '@/http/api-client'
 type Perfil = Record<string, string | null | undefined>
 
 const groups = [
-  { title: 'Dados cadastrais', description: 'Informações oficiais da empresa.', fields: [['razao_social', 'Razão social *'], ['nome_fantasia', 'Nome fantasia *'], ['cnpj', 'CNPJ *'], ['inscricao_estadual', 'Inscrição estadual'], ['inscricao_municipal', 'Inscrição municipal'], ['natureza_juridica', 'Natureza jurídica'], ['cnae_principal', 'CNAE principal'], ['segmento_atuacao', 'Segmento de atuação'], ['porte_empresa', 'Porte da empresa'], ['data_fundacao', 'Data de fundação', 'date']] },
+  { title: 'Dados cadastrais', description: 'Informações oficiais da empresa.', fields: [['razao_social', 'Razão social'], ['nome_fantasia', 'Nome fantasia'], ['cnpj', 'CNPJ'], ['inscricao_estadual', 'Inscrição estadual'], ['inscricao_municipal', 'Inscrição municipal'], ['natureza_juridica', 'Natureza jurídica'], ['cnae_principal', 'CNAE principal'], ['segmento_atuacao', 'Segmento de atuação'], ['porte_empresa', 'Porte da empresa'], ['data_fundacao', 'Data de fundação', 'date']] },
   { title: 'Endereço', description: 'O CEP permite o preenchimento automático na próxima etapa de integração.', fields: [['cep', 'CEP'], ['logradouro', 'Logradouro'], ['numero', 'Número'], ['complemento', 'Complemento'], ['bairro', 'Bairro'], ['cidade', 'Cidade'], ['estado', 'Estado'], ['pais', 'País']] },
   { title: 'Informações de contato', description: 'Canais institucionais e redes sociais.', fields: [['email_institucional', 'E-mail institucional', 'email'], ['email_financeiro', 'E-mail financeiro', 'email'], ['email_suporte', 'E-mail de suporte', 'email'], ['telefone_comercial', 'Telefone comercial', 'tel'], ['whatsapp', 'WhatsApp', 'tel'], ['site', 'Site institucional', 'url'], ['instagram', 'Instagram'], ['facebook', 'Facebook'], ['linkedin', 'LinkedIn']] },
 ] as const
@@ -64,7 +64,7 @@ export function PerfilEmpresaForm({ initialData }: { initialData: Perfil | null 
           <CardDescription>Defina como a empresa será apresentada no sistema, documentos e relatórios.</CardDescription>
         </CardHeader>
         <CardContent className="grid gap-4 md:grid-cols-2">
-          <Field label="Nome de exibição *" name="nome_exibicao" value={data.nome_exibicao} onChange={set} />
+          <Field label="Nome de exibição" name="nome_exibicao" value={data.nome_exibicao} onChange={set} />
           <ImageUploadField label="Logotipo" name="logo_url" url={data.logo_url} uploading={uploading === 'logo_url'} onChange={uploadImage} />
           <ImageUploadField label="Imagem de capa" name="imagem_capa_url" url={data.imagem_capa_url} uploading={uploading === 'imagem_capa_url'} onChange={uploadImage} />
           <ImageUploadField label="Logo para documentos e relatórios" name="logo_documentos_url" url={data.logo_documentos_url} uploading={uploading === 'logo_documentos_url'} onChange={uploadImage} />

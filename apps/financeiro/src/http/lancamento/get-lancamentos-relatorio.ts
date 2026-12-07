@@ -5,6 +5,7 @@ interface LancamentoRelatorio {
   numero: string
   tipo: 'RECEITA' | 'DESPESA' | 'TRANSFERENCIA'
   data: string
+  created_at: string
   data_vencimento: string | null
   descricao: string
   valor: number

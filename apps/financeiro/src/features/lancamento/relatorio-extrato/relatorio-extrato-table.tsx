@@ -10,15 +10,23 @@ import {
 } from '@/components/ui/table'
 import { formatCurrency, formatDate } from '@/lib/export-utils'
 
-import {
-  type RelatorioExtratoData,
-  resumirReceitasDespesas,
-  resumoParcelas,
-  rotuloParcela,
-  situacao,
-} from './relatorio-extrato-utils'
-
-type RelatorioData = RelatorioExtratoData
+interface RelatorioData {
+  lancamentos: Array<{
+    id: string
+    numero: string
+    tipo: 'RECEITA' | 'DESPESA' | 'TRANSFERENCIA'
+    data: string
+    created_at: string
+    data_vencimento: string | null
+    data_pagamento: string | null
+    descricao: string
+    valor: number
+    categoria?: { nome: string } | null
+    parceiro_nome?: string | null
+  }>
+  saldo_anterior: number
+  saldo_final: number
+}
 
 interface RelatorioExtratoTableProps {
   data: RelatorioData
@@ -94,9 +102,7 @@ export function RelatorioExtratoTable({
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead>Data</TableHead>
-              <TableHead>Vencimento</TableHead>
-              <TableHead>Pagamento</TableHead>
+              <TableHead>Datas</TableHead>
               <TableHead>Código do lançamento</TableHead>
               <TableHead>Classificação</TableHead>
               <TableHead>Pessoa</TableHead>
@@ -127,14 +133,11 @@ export function RelatorioExtratoTable({
               const sit = situacao(lanc)
               return (
                 <TableRow key={lanc.id}>
-                  <TableCell>{formatDate(lanc.data)}</TableCell>
-                  <TableCell className={sit === 'VENCIDO' ? 'font-medium text-red-600' : undefined}>
-                    {lanc.data_vencimento ? formatDate(lanc.data_vencimento) : '—'}
-                    {sit === 'VENCIDO' && <span className="block text-xs">vencido</span>}
-                  </TableCell>
-                  <TableCell>
-                    {lanc.data_pagamento ? formatDate(lanc.data_pagamento) : '—'}
-                    {sit === 'A VENCER' && <span className="block text-xs text-muted-foreground">em aberto</span>}
+                  <TableCell className="whitespace-nowrap text-xs leading-5">
+                    <div>Lançamento: {formatDate(lanc.data)}</div>
+                    <div>Criação: {formatDate(lanc.created_at)}</div>
+                    <div>Pagamento: {lanc.data_pagamento ? formatDate(lanc.data_pagamento) : '---'}</div>
+                    <div>Vencimento: {lanc.data_vencimento ? formatDate(lanc.data_vencimento) : '---'}</div>
                   </TableCell>
                   <TableCell>{lanc.numero}</TableCell>
                   <TableCell>{lanc.categoria?.nome || '---'}</TableCell>

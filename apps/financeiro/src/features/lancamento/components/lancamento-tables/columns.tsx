@@ -152,10 +152,28 @@ export const getColumns = (onRowClick?: (row: any) => void): ColumnDef<any>[] =>
     }
   },
   {
+    header: 'Pagamento',
+    size: 100,
+    cell: ({ row }) => {
+      const dataPagamento = row.original.data_pagamento || null;
+
+      return (
+        <div
+          className="text-sm cursor-pointer whitespace-nowrap text-muted-foreground"
+          onClick={() => onRowClick?.(row.original)}
+        >
+          {dataPagamento ? formatDateShort(dataPagamento) : 'N/A'}
+        </div>
+      );
+    }
+  },
+  {
     header: 'Status',
     size: 110,
     cell: ({ row }) => {
-      const statusLancamento = row.original.status_lancamento || 'PENDENTE';
+      const statusLancamento = row.original.pago
+        ? 'PAGO'
+        : row.original.status_lancamento || 'PENDENTE';
       const statusColors = {
         'PENDENTE': 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-200',
         'CONFIRMADO': 'bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200',

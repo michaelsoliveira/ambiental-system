@@ -1,5 +1,3 @@
-version: "3.8"
-
 services:
   postgres:
     image: postgis/postgis:16-3.4
@@ -54,6 +52,16 @@ services:
       OPENAI_API_KEY: ${OPENAI_API_KEY:-}
       RESEND_API_KEY: ${RESEND_API_KEY:-}
       OC_EMAIL_FROM: ${OC_EMAIL_FROM:-}
+      # Armazenamento de mídia local (perfil da empresa e CMS da landing).
+      MINIO_ENDPOINT: ${MINIO_ENDPOINT:-minio}
+      MINIO_PORT: "9000"
+      MINIO_USE_SSL: ${MINIO_USE_SSL:-false}
+      MINIO_ACCESS_KEY: ${MINIO_ACCESS_KEY:-minioadmin}
+      MINIO_SECRET_KEY: ${MINIO_SECRET_KEY:-minioadmin}
+      MINIO_BUCKET: ${MINIO_BUCKET:-landing-media}
+      # Esta URL é consumida pelo navegador, portanto usa o host e não o nome
+      # interno do container.
+      MINIO_PUBLIC_URL: ${MINIO_PUBLIC_URL:-http://localhost:9000/landing-media}
     ports:
       - "127.0.0.1:${API_PORT:-3333}:3333"
     depends_on:
@@ -61,6 +69,28 @@ services:
         condition: service_healthy
       redis:
         condition: service_healthy
+      minio:
+        condition: service_healthy
+
+  minio:
+    # Adaptador S3 compatível com a interface do MinIO, publicado em um
+    # registro que permite pulls anônimos. Não reutilize volumes MinIO antigos.
+    image: ghcr.io/seaweedfs/minio-compat:latest
+    restart: unless-stopped
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ACCESS_KEY:-minioadmin}
+      MINIO_ROOT_PASSWORD: ${MINIO_SECRET_KEY:-minioadmin}
+    ports:
+      - "127.0.0.1:${MINIO_HOST_PORT:-9000}:9000"
+      - "127.0.0.1:${MINIO_CONSOLE_PORT:-9001}:9001"
+    volumes:
+      - s3_local_data:/data
+    healthcheck:
+      test: ["CMD-SHELL", "curl -f http://localhost:9000/minio/health/live || exit 1"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
 
   financeiro:
     build:
@@ -110,3 +140,4 @@ services:
 volumes:
   postgres_local_data:
   redis_local_data:
+  s3_local_data:

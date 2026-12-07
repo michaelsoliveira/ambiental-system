@@ -2,15 +2,30 @@
 
 import { formatCurrency, formatDate } from '@/lib/export-utils'
 
-import type { RelatorioExtratoData } from './relatorio-extrato-utils'
-
-type RelatorioData = RelatorioExtratoData
+interface RelatorioData {
+  lancamentos: Array<{
+    id: string
+    numero: string
+    tipo: 'RECEITA' | 'DESPESA' | 'TRANSFERENCIA'
+    data: string
+    created_at: string
+    data_vencimento: string | null
+    data_pagamento: string | null
+    descricao: string
+    valor: number
+    categoria?: { nome: string } | null
+    parceiro_nome?: string | null
+  }>
+  saldo_anterior: number
+  saldo_final: number
+}
 
 interface RelatorioExtratoPrintProps {
   data: RelatorioData
   mostrarSaldoAnterior?: boolean
   periodoLabel?: string
   filtrosAplicados?: string[]
+  empresa?: { nome: string; logoUrl: string | null }
 }
 
 export function RelatorioExtratoPrint({
@@ -18,6 +33,7 @@ export function RelatorioExtratoPrint({
   mostrarSaldoAnterior = true,
   periodoLabel,
   filtrosAplicados,
+  empresa,
 }: RelatorioExtratoPrintProps) {
   let saldoAtual = mostrarSaldoAnterior ? data.saldo_anterior : 0
   const saldoFinalExibido = mostrarSaldoAnterior
@@ -42,6 +58,17 @@ export function RelatorioExtratoPrint({
           border-bottom: 2px solid #000;
           padding-bottom: 1rem;
           margin-bottom: 1rem;
+        }
+        .print-brand {
+          display: flex;
+          align-items: center;
+          gap: 0.75rem;
+          margin-bottom: 0.75rem;
+        }
+        .print-logo {
+          width: 3rem;
+          height: 3rem;
+          object-fit: contain;
         }
         .print-footer {
           border-top: 2px solid #000;
@@ -71,6 +98,10 @@ export function RelatorioExtratoPrint({
       `}</style>
 
       <div className="print-header">
+        <div className="print-brand">
+          {empresa?.logoUrl && <img src={empresa.logoUrl} alt={`Logotipo de ${empresa.nome}`} className="print-logo" />}
+          <strong>{empresa?.nome || 'Ambiental System'}</strong>
+        </div>
         <h1 className="text-2xl font-bold mb-2">Relatório de Extrato</h1>
         <p className="text-sm">
           Gerado em: {new Date().toLocaleDateString('pt-BR')} às{' '}
@@ -101,6 +132,9 @@ export function RelatorioExtratoPrint({
         <thead>
           <tr>
             <th>Data</th>
+            <th>Criação</th>
+            <th>Pagamento</th>
+            <th>Vencimento</th>
             <th>Código</th>
             <th>Classificação</th>
             <th>Pessoa</th>
@@ -112,7 +146,7 @@ export function RelatorioExtratoPrint({
         <tbody>
           {mostrarSaldoAnterior && (
             <tr style={{ backgroundColor: '#f9fafb' }}>
-              <td colSpan={6} style={{ fontWeight: 600 }}>
+              <td colSpan={9} style={{ fontWeight: 600 }}>
                 Saldo anterior:
               </td>
               <td className="text-right" style={{ fontWeight: 600 }}>
@@ -130,6 +164,9 @@ export function RelatorioExtratoPrint({
             return (
               <tr key={lanc.id}>
                 <td>{formatDate(lanc.data)}</td>
+                <td>{formatDate(lanc.created_at)}</td>
+                <td>{lanc.data_pagamento ? formatDate(lanc.data_pagamento) : '---'}</td>
+                <td>{lanc.data_vencimento ? formatDate(lanc.data_vencimento) : '---'}</td>
                 <td>{lanc.numero}</td>
                 <td>{lanc.categoria?.nome || '---'}</td>
                 <td>{lanc.parceiro_nome || '---'}</td>
