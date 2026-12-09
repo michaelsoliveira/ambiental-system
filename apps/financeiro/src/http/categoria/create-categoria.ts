@@ -8,6 +8,7 @@ interface CreateCategoriaData {
   nivel?: number
   parent_id?: string
   ativo?: boolean
+  categoria_fixa?: boolean
 }
 
 export async function createCategoria(org: string, data: CreateCategoriaData) {

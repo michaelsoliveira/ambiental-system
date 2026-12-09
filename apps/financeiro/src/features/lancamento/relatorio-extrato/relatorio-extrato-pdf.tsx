@@ -1,6 +1,6 @@
 'use client'
 
-import { BlobProvider, Document, Image, Page, StyleSheet, Text, View } from '@react-pdf/renderer'
+import { BlobProvider,Document, Image, Page, StyleSheet, Text, View } from '@react-pdf/renderer'
 import { FileText } from 'lucide-react'
 import { useCallback, useEffect, useRef,useState } from 'react'
 import React from 'react'
@@ -31,61 +31,144 @@ function hardWrapForPdf(value: string, maxChars: number): string {
   return lines.join('\n')
 }
 
-type RelatorioData = RelatorioExtratoData
+interface RelatorioData {
+  lancamentos: Array<{
+    id: string
+    numero: string
+    tipo: 'RECEITA' | 'DESPESA' | 'TRANSFERENCIA'
+    data: string
+    created_at: string
+    data_vencimento: string | null
+    data_pagamento: string | null
+    descricao: string
+    valor: number
+    categoria?: { nome: string } | null
+    parceiro_nome?: string | null
+  }>
+  saldo_anterior: number
+  saldo_final: number
+}
 
 interface RelatorioExtratoPDFProps {
   data: RelatorioData
   mostrarSaldoAnterior?: boolean
   periodoLabel?: string
   filtrosAplicados?: string[]
+  empresa?: { nome: string; logoUrl: string | null }
 }
 
 const BORDA = '#D9E5D0'
 
 const styles = StyleSheet.create({
-  page: { paddingTop: 28, paddingBottom: 46, paddingHorizontal: 28, fontSize: 8, fontFamily: 'Helvetica', color: '#1F2937' },
-  // Cabeçalho com a identidade visual da Ambiental
-  header: { flexDirection: 'row', alignItems: 'center', paddingBottom: 10, marginBottom: 12, borderBottomWidth: 2, borderBottomColor: MARCA.verde, borderBottomStyle: 'solid' },
-  logo: { width: 118, height: 54, objectFit: 'contain' },
-  headerTexto: { flex: 1, alignItems: 'flex-end' },
-  title: { fontSize: 15, fontFamily: 'Helvetica-Bold', color: MARCA.verdeEscuro },
-  subtitle: { fontSize: 7.5, color: MARCA.cinza, marginTop: 2, textAlign: 'right' },
-  // Cards de resumo
-  cards: { flexDirection: 'row', marginBottom: 10 },
-  card: { flex: 1, borderWidth: 1, borderColor: BORDA, borderStyle: 'solid', borderRadius: 4, padding: 7, marginRight: 6 },
-  cardUltimo: { marginRight: 0 },
-  cardLabel: { fontSize: 6.5, color: MARCA.cinza, textTransform: 'uppercase' },
-  cardValor: { fontSize: 11, fontFamily: 'Helvetica-Bold', marginTop: 2 },
-  cardDetalhe: { fontSize: 6.5, color: MARCA.cinza, marginTop: 2 },
-  secao: { fontSize: 9, fontFamily: 'Helvetica-Bold', color: '#FFFFFF', backgroundColor: MARCA.verde, paddingVertical: 4, paddingHorizontal: 6, marginTop: 6, marginBottom: 4 },
-  // Tabela
-  tableHeader: { flexDirection: 'row', backgroundColor: MARCA.verdeClaro, paddingVertical: 5, paddingHorizontal: 3, borderBottomWidth: 1, borderBottomColor: MARCA.verde, borderBottomStyle: 'solid' },
-  th: { fontSize: 6.5, fontFamily: 'Helvetica-Bold', color: MARCA.verdeEscuro, width: '100%' },
-  tableRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: 4, paddingHorizontal: 3, borderBottomWidth: 0.5, borderBottomColor: BORDA, borderBottomStyle: 'solid' },
-  zebra: { backgroundColor: '#FAFCF8' },
-  td: { fontSize: 6.8, width: '100%' },
-  tdSub: { fontSize: 5.8, color: MARCA.cinza, width: '100%', marginTop: 1 },
-  // colunas (somam 100%)
-  colData: { width: '7.5%', paddingRight: 3 },
-  colVenc: { width: '7.5%', paddingRight: 3 },
-  colPgto: { width: '7.5%', paddingRight: 3 },
-  colCodigo: { width: '8%', paddingRight: 3 },
-  colClassif: { width: '12%', paddingRight: 3 },
-  colPessoa: { width: '12%', paddingRight: 3 },
-  colDesc: { width: '21.5%', paddingRight: 3 },
-  colParc: { width: '8%', paddingRight: 3 },
-  colValor: { width: '8%', paddingRight: 3 },
-  colSaldo: { width: '8%' },
-  right: { textAlign: 'right' },
-  center: { textAlign: 'center' },
-  receita: { color: '#15803D' },
-  despesa: { color: '#B91C1C' },
-  vencido: { color: '#B91C1C', fontFamily: 'Helvetica-Bold' },
-  // Relação receitas x despesas por classificação
-  relRow: { flexDirection: 'row', paddingVertical: 3, paddingHorizontal: 3, borderBottomWidth: 0.5, borderBottomColor: BORDA, borderBottomStyle: 'solid' },
-  relCat: { width: '46%', fontSize: 7 },
-  relNum: { width: '18%', fontSize: 7, textAlign: 'right' },
-  footer: { position: 'absolute', bottom: 18, left: 28, right: 28, flexDirection: 'row', justifyContent: 'space-between', borderTopWidth: 1, borderTopColor: MARCA.verde, borderTopStyle: 'solid', paddingTop: 5, fontSize: 6.5, color: MARCA.cinza },
+  page: {
+    padding: 40,
+    fontSize: 10,
+    fontFamily: 'Helvetica',
+  },
+  header: {
+    marginBottom: 20,
+    borderBottomWidth: 2,
+    borderBottomColor: '#000',
+    borderBottomStyle: 'solid',
+    paddingBottom: 10,
+  },
+  brand: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: 10,
+  },
+  logo: {
+    width: 36,
+    height: 36,
+    objectFit: 'contain',
+    marginRight: 8,
+  },
+  companyName: {
+    fontSize: 10,
+    fontWeight: 'bold',
+  },
+  title: {
+    fontSize: 18,
+    fontWeight: 'bold',
+    marginBottom: 5,
+  },
+  subtitle: {
+    fontSize: 8,
+    color: '#666',
+  },
+  summary: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    marginBottom: 15,
+    padding: 10,
+    backgroundColor: '#f5f5f5',
+  },
+  summaryItem: {
+    fontSize: 10,
+  },
+  summaryLabel: {
+    fontSize: 8,
+    color: '#666',
+    marginBottom: 2,
+  },
+  table: {
+    marginTop: 10,
+    width: '100%',
+  },
+  tableHeader: {
+    flexDirection: 'row',
+    width: '100%',
+    alignItems: 'flex-start',
+    backgroundColor: '#e5e5e5',
+    paddingVertical: 8,
+    paddingHorizontal: 4,
+    fontWeight: 'bold',
+    fontSize: 7,
+  },
+  tableRow: {
+    flexDirection: 'row',
+    width: '100%',
+    alignItems: 'flex-start',
+    paddingVertical: 5,
+    paddingHorizontal: 4,
+    borderBottomWidth: 1,
+    borderBottomColor: '#ddd',
+    borderBottomStyle: 'solid',
+    fontSize: 7,
+  },
+  /** Larguras fixas (% da linha) evitam sobreposição de colunas no react-pdf */
+  colData: { width: '10%', paddingRight: 4, minWidth: 0 },
+  colCodigo: { width: '13%', paddingRight: 4, minWidth: 0 },
+  colClassif: { width: '14%', paddingRight: 4, minWidth: 0 },
+  colPessoa: { width: '14%', paddingRight: 4, minWidth: 0 },
+  colDesc: { width: '25%', paddingRight: 4, minWidth: 0 },
+  colValor: { width: '12%', paddingRight: 4, minWidth: 0 },
+  colSaldo: { width: '12%', paddingLeft: 2, minWidth: 0 },
+  textRight: {
+    textAlign: 'right',
+  },
+  textCenter: {
+    textAlign: 'center',
+  },
+  cellText: {
+    fontSize: 7,
+    /** obrigatório para o motor de texto respeitar a largura da coluna */
+    width: '100%',
+  },
+  footer: {
+    marginTop: 20,
+    paddingTop: 10,
+    borderTopWidth: 1,
+    borderTopColor: '#000',
+    borderTopStyle: 'solid',
+    textAlign: 'center',
+    fontSize: 8,
+    color: '#666',
+  },
+  saldoAnteriorRow: {
+    backgroundColor: '#f9f9f9',
+    fontWeight: 'bold',
+  },
 })
 
 function Cell({ style, children, sub, textStyle }: { style: any; children: React.ReactNode; sub?: string | null; textStyle?: any }) {
@@ -102,6 +185,7 @@ function PDFDocument({
   mostrarSaldoAnterior = true,
   periodoLabel,
   filtrosAplicados,
+  empresa,
 }: RelatorioExtratoPDFProps) {
   let saldoAtual = mostrarSaldoAnterior ? data.saldo_anterior : 0
   const saldoFinalExibido = mostrarSaldoAnterior
@@ -113,18 +197,22 @@ function PDFDocument({
   const parcelados = data.lancamentos.filter((l) => l.parcelamento && l.parcelamento.total > 1)
 
   return (
-    <Document title="Relatório de Extrato — Ambiental" author={MARCA.nome}>
-      <Page size="A4" orientation="landscape" style={styles.page}>
-        <View style={styles.header} fixed>
-          <Image src={logoSrc} style={styles.logo} />
-          <View style={styles.headerTexto}>
-            <Text style={styles.title}>Relatório de Extrato</Text>
-            {periodoLabel ? <Text style={styles.subtitle}>Período: {periodoLabel}</Text> : null}
-            {filtrosAplicados && filtrosAplicados.length > 0 ? (
-              <Text style={styles.subtitle}>Filtros: {filtrosAplicados.join(' · ')}</Text>
-            ) : null}
-            <Text style={styles.subtitle}>Gerado em: {geradoEm}</Text>
+    <Document>
+      <Page size="A4" style={styles.page}>
+        <View style={styles.header}>
+          <View style={styles.brand}>
+            {empresa?.logoUrl && <Image src={empresa.logoUrl} style={styles.logo} />}
+            <Text style={styles.companyName}>{empresa?.nome || 'Ambiental System'}</Text>
           </View>
+          <Text style={styles.title}>Relatório de Extrato</Text>
+          <Text style={styles.subtitle}>
+            Gerado em: {new Date().toLocaleDateString('pt-BR')} às{' '}
+            {new Date().toLocaleTimeString('pt-BR')}
+          </Text>
+          {periodoLabel && <Text style={styles.subtitle}>Período: {periodoLabel}</Text>}
+          {filtrosAplicados && filtrosAplicados.length > 0 && (
+            <Text style={styles.subtitle}>Filtros: {filtrosAplicados.join(' · ')}</Text>
+          )}
         </View>
 
         {/* Relação de receitas e despesas */}
@@ -232,14 +320,44 @@ function PDFDocument({
           </View>
         )}
 
-        {parcelados.length > 0 && (
-          <View wrap={false}>
-            <Text style={[styles.secao, { marginTop: 12 }]}>Parcelamentos no período</Text>
-            {parcelados.map((l) => (
-              <View key={`p-${l.id}`} style={styles.relRow}>
-                <Text style={styles.relCat}>{l.descricao}</Text>
-                <Text style={styles.relNum}>{rotuloParcela(l.parcelamento)}</Text>
-                <Text style={[styles.relNum, { width: '36%' }]}>{resumoParcelas(l.parcelamento)}</Text>
+            return (
+              <View key={lanc.id} style={styles.tableRow}>
+                <View style={styles.colData}>
+                  <Text style={[styles.cellText, styles.textCenter]} wrap>
+                    {`Lanç.: ${formatDate(lanc.data)}\nCriação: ${formatDate(lanc.created_at)}\nPagamento: ${lanc.data_pagamento ? formatDate(lanc.data_pagamento) : '---'}\nVencimento: ${lanc.data_vencimento ? formatDate(lanc.data_vencimento) : '---'}`}
+                  </Text>
+                </View>
+                <View style={styles.colCodigo}>
+                  <Text style={[styles.cellText, styles.textCenter]} wrap>
+                    {hardWrapForPdf(lanc.numero, 12)}
+                  </Text>
+                </View>
+                <View style={styles.colClassif}>
+                  <Text style={styles.cellText} wrap>
+                    {lanc.categoria?.nome || '---'}
+                  </Text>
+                </View>
+                <View style={styles.colPessoa}>
+                  <Text style={styles.cellText} wrap>
+                    {lanc.parceiro_nome || '---'}
+                  </Text>
+                </View>
+                <View style={styles.colDesc}>
+                  <Text style={styles.cellText} wrap>
+                    {lanc.descricao}
+                  </Text>
+                </View>
+                <View style={styles.colValor}>
+                  <Text style={[styles.cellText, styles.textRight]} wrap>
+                    {lanc.tipo === 'DESPESA' ? '-' : '+'}
+                    {formatCurrency(Math.abs(lanc.valor))}
+                  </Text>
+                </View>
+                <View style={styles.colSaldo}>
+                  <Text style={[styles.cellText, styles.textRight]} wrap>
+                    {formatCurrency(saldoAtual)}
+                  </Text>
+                </View>
               </View>
             ))}
           </View>
@@ -319,6 +437,7 @@ export function RelatorioExtratoPDF({
   mostrarSaldoAnterior = true,
   periodoLabel,
   filtrosAplicados,
+  empresa,
 }: RelatorioExtratoPDFProps) {
   const [shouldGenerate, setShouldGenerate] = useState(false)
 
@@ -351,6 +470,7 @@ export function RelatorioExtratoPDF({
           mostrarSaldoAnterior={mostrarSaldoAnterior}
           periodoLabel={periodoLabel}
           filtrosAplicados={filtrosAplicados}
+          empresa={empresa}
         />
       }
     >

@@ -763,9 +763,12 @@ export class LancamentoService {
         valor_pago: valorPago,
         forma_parcelamento: data.forma_parcelamento,
         numero_parcelas: data.numero_parcelas,
-        status_lancamento: statusLancamento,
-        pago,
-        data_pagamento: dataPagamento,
+        // Mantém o status e a flag de pagamento consistentes desde a criação.
+        status_lancamento: data.pago ? 'PAGO' : data.status_lancamento,
+        pago: data.pago,
+        data_pagamento: data.data_pagamento
+          ? parseBrazilDateTime(data.data_pagamento)
+          : null,
         forma_pagamento: data.forma_pagamento ?? null,
         tipo_repeticao: 'NENHUMA',
         organization_id: organizationId,
@@ -1138,11 +1141,31 @@ export class LancamentoService {
       updateData.forma_parcelamento = data.forma_parcelamento;
     if (data.numero_parcelas !== undefined)
       updateData.numero_parcelas = data.numero_parcelas;
-    if (data.status_lancamento !== undefined)
-      updateData.status_lancamento = data.status_lancamento;
-    if (data.pago !== undefined) updateData.pago = data.pago;
+    const marcarComoPago =
+      data.pago === true || data.status_lancamento === 'PAGO';
+    const marcarComoNaoPago =
+      data.pago === false ||
+      (data.status_lancamento !== undefined && data.status_lancamento !== 'PAGO');
+
+    if (marcarComoPago) {
+      updateData.status_lancamento = 'PAGO';
+      updateData.pago = true;
+    } else if (marcarComoNaoPago) {
+      updateData.status_lancamento = data.status_lancamento ?? 'PENDENTE';
+      updateData.pago = false;
+    }
+    if (data.data_pagamento !== undefined)
+      updateData.data_pagamento = data.data_pagamento
+        ? parseBrazilDateTime(data.data_pagamento)
+        : null;
     if (data.forma_pagamento !== undefined)
       updateData.forma_pagamento = data.forma_pagamento;
+    if (data.multa_percentual !== undefined)
+      updateData.multa_percentual =
+        data.multa_percentual != null ? new Decimal(data.multa_percentual) : null;
+    if (data.juros_mensal_percentual !== undefined)
+      updateData.juros_mensal_percentual =
+        data.juros_mensal_percentual != null ? new Decimal(data.juros_mensal_percentual) : null;
 
     const pagoFinal =
       data.pago !== undefined ? Boolean(data.pago) : lancamentoExistente.pago;
@@ -1201,6 +1224,13 @@ export class LancamentoService {
     if (data.veiculo_id !== undefined)
       updateData.veiculo_id = data.veiculo_id ?? null;
 
+    if (
+      (data.multa_percentual !== undefined || data.juros_mensal_percentual !== undefined) &&
+      lancamentoExistente.asaas_payment_id
+    ) {
+      await this.atualizarJurosMultaAsaas(organizationId, lancamentoExistente, data);
+    }
+
     if (Array.isArray(data.parcelas)) {
       const formaParcelamento =
         data.forma_parcelamento ?? lancamentoExistente.forma_parcelamento;
@@ -1256,6 +1286,41 @@ export class LancamentoService {
     );
 
     return lancamento;
+  }
+
+  private static async atualizarJurosMultaAsaas(
+    organizationId: string,
+    lancamento: Lancamento,
+    data: UpdateLancamentoData,
+  ) {
+    const config = await prisma.configuracaoFinanceira.findUnique({
+      where: { organization_id: organizationId },
+    });
+    const asaasApiKey = config?.asaas_api_key ?? process.env.ASAAS_API_KEY;
+    if (!asaasApiKey) {
+      throw new BadRequestError('Não foi possível sincronizar juros/multa: integração Asaas não configurada.');
+    }
+    if (config?.permiteMulta === false) {
+      throw new BadRequestError('A organização não permite juros ou multa nas cobranças.');
+    }
+    const asaas = new AsaasService(
+      asaasApiKey,
+      (process.env.ASAAS_ENV as 'sandbox' | 'production') || 'sandbox',
+    );
+    await asaas.atualizarJurosMulta(lancamento.asaas_payment_id!, {
+      billingType: lancamento.gerar_boleto ? 'BOLETO' : 'PIX',
+      value: Number(lancamento.valor),
+      dueDate: lancamento.data_vencimento
+        ? lancamento.data_vencimento.toISOString().slice(0, 10)
+        : lancamento.data.toISOString().slice(0, 10),
+      description: lancamento.descricao,
+      finePercent: data.multa_percentual !== undefined
+        ? data.multa_percentual
+        : (lancamento.multa_percentual != null ? Number(lancamento.multa_percentual) : null),
+      interestMonthlyPercent: data.juros_mensal_percentual !== undefined
+        ? data.juros_mensal_percentual
+        : (lancamento.juros_mensal_percentual != null ? Number(lancamento.juros_mensal_percentual) : null),
+    });
   }
 
   /**

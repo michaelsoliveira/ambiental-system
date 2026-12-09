@@ -557,32 +557,14 @@ export function DadosLancamentoTab({
                 <Checkbox
                   checked={field.value}
                   onCheckedChange={(checked) => {
-                    const next = Boolean(checked)
-                    field.onChange(next)
-                    if (next) {
-                      setValue('status_lancamento', 'PAGO', { shouldDirty: true })
-                      if (!form.getValues('data_pagamento')) {
-                        setValue('data_pagamento', todayLocalDate(), { shouldDirty: true })
-                      }
-                      if (!form.getValues('valor_pago')) {
-                        setValue(
-                          'valor_pago',
-                          recalcularValorPago(
-                            form.getValues('multa_valor'),
-                            form.getValues('juros_valor'),
-                            form.getValues('valor'),
-                          ),
-                          { shouldDirty: true },
-                        )
-                      }
-                    } else {
-                      if (form.getValues('status_lancamento') === 'PAGO') {
-                        setValue('status_lancamento', 'PENDENTE', { shouldDirty: true })
-                      }
-                      setValue('data_pagamento', '', { shouldDirty: true })
-                      setValue('valor_pago', '', { shouldDirty: true })
-                      setValue('multa_valor', '', { shouldDirty: true })
-                      setValue('juros_valor', '', { shouldDirty: true })
+                    field.onChange(checked)
+                    setValue('status_lancamento', checked ? 'PAGO' : 'PENDENTE', {
+                      shouldDirty: true,
+                    })
+                    if (checked && !form.getValues('data_pagamento')) {
+                      setValue('data_pagamento', new Date().toISOString().slice(0, 10), {
+                        shouldDirty: true,
+                      })
                     }
                   }}
                 />
