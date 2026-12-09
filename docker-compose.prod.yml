@@ -90,9 +90,9 @@ services:
       <<: *api-env
       SKIP_MIGRATE: ${SKIP_MIGRATE:-0}
       OC_PROCESS: api
-    depends_on:
-      postgres:
-        condition: service_healthy
+    # depends_on:
+    #   postgres:
+    #     condition: service_healthy
       # redis:
       #   condition: service_healthy
     expose:
