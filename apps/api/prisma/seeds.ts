@@ -18,7 +18,7 @@ async function seed() {
         data: {
             username: "admin",
             email: "michaelsoliveira@gmail.com",
-            avatarUrl: faker.image.avatar(),
+            avatarUrl: null,
             password: passwordHash,
         },
     });
@@ -27,7 +27,7 @@ async function seed() {
     data: {
         username: faker.person.fullName(),
         email: faker.internet.email(),
-        avatarUrl: faker.image.avatar(),
+        avatarUrl: null,
         password: passwordHash,
     },
     });
@@ -36,7 +36,7 @@ async function seed() {
     data: {
         username: faker.person.fullName(),
         email: faker.internet.email(),
-        avatarUrl: faker.image.avatar(),
+        avatarUrl: null,
         password: passwordHash,
     },
     });
@@ -121,7 +121,7 @@ async function seed() {
                 }
             },
             domain: "ambiental.com",
-            avatarUrl: faker.image.urlLoremFlickr({ category: 'business' }),
+            avatarUrl: null,
             shouldAttachDomain: true,
         },
     });
@@ -156,7 +156,7 @@ async function seed() {
             slug: faker.lorem.slug(10),
             owner_id: user.id!,
             domain: "ambiental-member.com",
-            avatarUrl: faker.image.urlLoremFlickr({ category: 'business' }),
+            avatarUrl: null,
             shouldAttachDomain: true,
         },
     });

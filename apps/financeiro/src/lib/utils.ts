@@ -5,6 +5,17 @@ export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs))
 }
 
+/** URLs de avatar geradas pelo Faker no seed. Não devem ser pedidas em produção. */
+const PLACEHOLDER_AVATAR_HOST =
+  /loremflickr\.com|pravatar\.cc|i\.pravatar\.cc|picsum\.photos|placehold\.co|via\.placeholder\.com|ui-avatars\.com|cloudflare-ipfs\.com|avatars\.githubusercontent\.com\/u\/0/i
+
+export function safeAvatarSrc(url: string | null | undefined): string | undefined {
+  const value = url?.trim()
+  if (!value) return undefined
+  if (PLACEHOLDER_AVATAR_HOST.test(value)) return undefined
+  return value
+}
+
 export function extractErrors(errors: any): string[] {
   const messages: string[] = [];
 

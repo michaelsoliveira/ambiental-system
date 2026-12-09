@@ -31,6 +31,32 @@ const nextConfig: NextConfig = {
       { hostname: "cdn.jsdelivr.net" },
     ],
   },
+  /**
+   * HTML/documentos: não fixar no cache do browser (evita pedir chunks de deploy antigo).
+   * Assets com hash em `/_next/static`: cache longo e imutável.
+   */
+  async headers() {
+    return [
+      {
+        source: "/_next/static/:path*",
+        headers: [
+          {
+            key: "Cache-Control",
+            value: "public, max-age=31536000, immutable",
+          },
+        ],
+      },
+      {
+        source: "/((?!_next/static|_next/image|favicon.ico|.*\\..*).*)",
+        headers: [
+          {
+            key: "Cache-Control",
+            value: "private, no-cache, no-store, max-age=0, must-revalidate",
+          },
+        ],
+      },
+    ];
+  },
 };
 
 export default nextConfig;

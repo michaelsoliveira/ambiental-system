@@ -10,6 +10,7 @@ import { getMembers } from '@/http/get-members'
 import { getMembership } from '@/http/get-membership'
 import { getOrganization } from '@/http/get-organization'
 import { getRoles } from '@/http/get-roles'
+import { safeAvatarSrc } from '@/lib/utils'
 
 import { removeMemberAction } from './member-actions'
 import { UpdateMemberRoleSelect } from './update-member-role-select'
@@ -41,9 +42,9 @@ export async function MemberListing() {
                   <TableCell className="py-2.5" style={{ width: 48 }}>
                     <Avatar>
                       <AvatarFallback />
-                      {member.avatarUrl && (
+                      {safeAvatarSrc(member.avatarUrl) && (
                         <Image
-                          src={member.avatarUrl}
+                          src={safeAvatarSrc(member.avatarUrl)!}
                           width={32}
                           height={32}
                           alt=""

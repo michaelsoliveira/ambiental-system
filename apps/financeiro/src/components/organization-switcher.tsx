@@ -3,6 +3,7 @@ import Link from 'next/link'
 
 import { getCurrentOrg, isAuthenticated } from '@/auth/auth'
 import { getOrganizations } from '@/http/get-organizations'
+import { safeAvatarSrc } from '@/lib/utils'
 
 import { Avatar, AvatarFallback, AvatarImage } from './ui/avatar'
 import {
@@ -41,8 +42,8 @@ export async function OrganizationSwitcher() {
         {currentOrganization ? (
           <>
             <Avatar className="size-4">
-              {currentOrganization.avatarUrl && (
-                <AvatarImage src={currentOrganization.avatarUrl} />
+              {safeAvatarSrc(currentOrganization.avatarUrl) && (
+                <AvatarImage src={safeAvatarSrc(currentOrganization.avatarUrl)} />
               )}
               <AvatarFallback />
             </Avatar>
@@ -73,8 +74,8 @@ export async function OrganizationSwitcher() {
                 <DropdownMenuItem key={organization.id} asChild>
                   <Link href={`/org/${organization.slug}/dashboard`}>
                     <Avatar className="mr-2 size-4">
-                      {organization.avatarUrl && (
-                        <AvatarImage src={organization.avatarUrl} />
+                      {safeAvatarSrc(organization.avatarUrl) && (
+                        <AvatarImage src={safeAvatarSrc(organization.avatarUrl)} />
                       )}
                       <AvatarFallback />
                     </Avatar>

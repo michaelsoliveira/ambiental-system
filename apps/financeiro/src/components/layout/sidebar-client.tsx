@@ -13,6 +13,7 @@ import { usePathname } from 'next/navigation';
 import React, { useEffect,useState } from 'react';
 
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { safeAvatarSrc } from '@/lib/utils';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -135,7 +136,9 @@ export default function SidebarClient({ user, slug }: AppSidebarProps) {
               <DropdownMenuTrigger asChild>
                 <SidebarMenuButton size='lg' className="hover:bg-emerald-500/10 text-emerald-50/90">
                   <Avatar className='h-8 w-8 rounded-lg'>
-                    <AvatarImage src={user?.avatarUrl || ''} />
+                    {safeAvatarSrc(user?.avatarUrl) ? (
+                      <AvatarImage src={safeAvatarSrc(user?.avatarUrl)} />
+                    ) : null}
                     <AvatarFallback className='rounded-lg'>
                       {user?.username?.slice(0, 2)?.toUpperCase() || 'CN'}
                     </AvatarFallback>
@@ -154,7 +157,9 @@ export default function SidebarClient({ user, slug }: AppSidebarProps) {
                 <DropdownMenuLabel className='p-0 font-normal'>
                   <div className='flex items-center gap-2 px-1 py-1.5'>
                     <Avatar className='h-8 w-8 rounded-lg'>
-                      <AvatarImage src={user?.avatarUrl || ''} />
+                      {safeAvatarSrc(user?.avatarUrl) ? (
+                        <AvatarImage src={safeAvatarSrc(user?.avatarUrl)} />
+                      ) : null}
                       <AvatarFallback className='rounded-lg'>
                         {user?.username?.slice(0, 2)?.toUpperCase() || 'CN'}
                       </AvatarFallback>

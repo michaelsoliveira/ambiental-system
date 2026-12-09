@@ -6,6 +6,7 @@ import Link from 'next/link'
 import { useParams } from 'next/navigation'
 
 import { getProjects } from '@/http/get-projects'
+import { safeAvatarSrc } from '@/lib/utils'
 
 import { Avatar, AvatarFallback, AvatarImage } from './ui/avatar'
 import {
@@ -49,8 +50,8 @@ export function ProjectSwitcher() {
             {currentProject ? (
               <>
                 <Avatar className="size-4">
-                  {currentProject.avatarUrl && (
-                    <AvatarImage src={currentProject.avatarUrl} />
+                  {safeAvatarSrc(currentProject.avatarUrl) && (
+                    <AvatarImage src={safeAvatarSrc(currentProject.avatarUrl)} />
                   )}
                   <AvatarFallback />
                 </Avatar>
@@ -84,8 +85,8 @@ export function ProjectSwitcher() {
                 <DropdownMenuItem key={project.id} asChild>
                   <Link href={`/org/${orgSlug}/project/${project.slug}`}>
                     <Avatar className="mr-2 size-4">
-                      {project.avatarUrl && (
-                        <AvatarImage src={project.avatarUrl} />
+                      {safeAvatarSrc(project.avatarUrl) && (
+                        <AvatarImage src={safeAvatarSrc(project.avatarUrl)} />
                       )}
                       <AvatarFallback />
                     </Avatar>
