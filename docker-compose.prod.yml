@@ -271,8 +271,8 @@ volumes:
 
 networks:
   ambiental:
+    external: true
     name: bomanejo_ambiental
-    driver: bridge
   minio_ext:
     external: true
     name: ${MINIO_DOCKER_NETWORK:-app_network}
