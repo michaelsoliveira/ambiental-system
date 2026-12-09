@@ -31,26 +31,8 @@ function hardWrapForPdf(value: string, maxChars: number): string {
   return lines.join('\n')
 }
 
-interface RelatorioData {
-  lancamentos: Array<{
-    id: string
-    numero: string
-    tipo: 'RECEITA' | 'DESPESA' | 'TRANSFERENCIA'
-    data: string
-    created_at: string
-    data_vencimento: string | null
-    data_pagamento: string | null
-    descricao: string
-    valor: number
-    categoria?: { nome: string } | null
-    parceiro_nome?: string | null
-  }>
-  saldo_anterior: number
-  saldo_final: number
-}
-
 interface RelatorioExtratoPDFProps {
-  data: RelatorioData
+  data: RelatorioExtratoData
   mostrarSaldoAnterior?: boolean
   periodoLabel?: string
   filtrosAplicados?: string[]
@@ -137,13 +119,50 @@ const styles = StyleSheet.create({
     fontSize: 7,
   },
   /** Larguras fixas (% da linha) evitam sobreposição de colunas no react-pdf */
-  colData: { width: '10%', paddingRight: 4, minWidth: 0 },
-  colCodigo: { width: '13%', paddingRight: 4, minWidth: 0 },
-  colClassif: { width: '14%', paddingRight: 4, minWidth: 0 },
-  colPessoa: { width: '14%', paddingRight: 4, minWidth: 0 },
-  colDesc: { width: '25%', paddingRight: 4, minWidth: 0 },
-  colValor: { width: '12%', paddingRight: 4, minWidth: 0 },
-  colSaldo: { width: '12%', paddingLeft: 2, minWidth: 0 },
+  colData: { width: '9%', paddingRight: 3, minWidth: 0 },
+  colVenc: { width: '9%', paddingRight: 3, minWidth: 0 },
+  colPgto: { width: '9%', paddingRight: 3, minWidth: 0 },
+  colCodigo: { width: '10%', paddingRight: 3, minWidth: 0 },
+  colClassif: { width: '12%', paddingRight: 3, minWidth: 0 },
+  colPessoa: { width: '12%', paddingRight: 3, minWidth: 0 },
+  colDesc: { width: '15%', paddingRight: 3, minWidth: 0 },
+  colParc: { width: '8%', paddingRight: 2, minWidth: 0 },
+  colValor: { width: '8%', paddingRight: 2, minWidth: 0 },
+  colSaldo: { width: '8%', paddingLeft: 2, minWidth: 0 },
+  th: { fontSize: 7, fontFamily: 'Helvetica-Bold' },
+  td: { fontSize: 7, width: '100%' },
+  tdSub: { fontSize: 6, color: MARCA.cinza, width: '100%' },
+  center: { textAlign: 'center' as const },
+  right: { textAlign: 'right' as const },
+  receita: { color: MARCA.verdeEscuro },
+  despesa: { color: '#B91C1C' },
+  vencido: { color: '#B91C1C' },
+  zebra: { backgroundColor: '#F7F7F7' },
+  cards: { flexDirection: 'row' as const, marginBottom: 12, width: '100%' },
+  card: {
+    flexGrow: 1,
+    flexBasis: 0,
+    marginRight: 6,
+    padding: 6,
+    backgroundColor: MARCA.verdeClaro,
+    borderRadius: 2,
+  },
+  cardUltimo: { marginRight: 0 },
+  cardLabel: { fontSize: 7, color: MARCA.cinza, marginBottom: 2 },
+  cardValor: { fontSize: 9, fontFamily: 'Helvetica-Bold' },
+  cardDetalhe: { fontSize: 6, color: MARCA.cinza, marginTop: 2 },
+  secao: { fontSize: 11, fontFamily: 'Helvetica-Bold', marginBottom: 6, color: MARCA.verdeEscuro },
+  relRow: {
+    flexDirection: 'row' as const,
+    width: '100%',
+    paddingVertical: 4,
+    paddingHorizontal: 4,
+    borderBottomWidth: 0.5,
+    borderBottomColor: BORDA,
+    borderBottomStyle: 'solid' as const,
+  },
+  relCat: { width: '40%', fontSize: 8 },
+  relNum: { width: '20%', fontSize: 8, textAlign: 'right' as const },
   textRight: {
     textAlign: 'right',
   },
@@ -317,49 +336,6 @@ function PDFDocument({
               <Text style={[styles.relNum, styles.despesa, { fontFamily: 'Helvetica-Bold' }]}>{formatCurrency(resumo.despesas)}</Text>
               <Text style={[styles.relNum, { fontFamily: 'Helvetica-Bold' }]}>{formatCurrency(resumo.resultado)}</Text>
             </View>
-          </View>
-        )}
-
-            return (
-              <View key={lanc.id} style={styles.tableRow}>
-                <View style={styles.colData}>
-                  <Text style={[styles.cellText, styles.textCenter]} wrap>
-                    {`Lanç.: ${formatDate(lanc.data)}\nCriação: ${formatDate(lanc.created_at)}\nPagamento: ${lanc.data_pagamento ? formatDate(lanc.data_pagamento) : '---'}\nVencimento: ${lanc.data_vencimento ? formatDate(lanc.data_vencimento) : '---'}`}
-                  </Text>
-                </View>
-                <View style={styles.colCodigo}>
-                  <Text style={[styles.cellText, styles.textCenter]} wrap>
-                    {hardWrapForPdf(lanc.numero, 12)}
-                  </Text>
-                </View>
-                <View style={styles.colClassif}>
-                  <Text style={styles.cellText} wrap>
-                    {lanc.categoria?.nome || '---'}
-                  </Text>
-                </View>
-                <View style={styles.colPessoa}>
-                  <Text style={styles.cellText} wrap>
-                    {lanc.parceiro_nome || '---'}
-                  </Text>
-                </View>
-                <View style={styles.colDesc}>
-                  <Text style={styles.cellText} wrap>
-                    {lanc.descricao}
-                  </Text>
-                </View>
-                <View style={styles.colValor}>
-                  <Text style={[styles.cellText, styles.textRight]} wrap>
-                    {lanc.tipo === 'DESPESA' ? '-' : '+'}
-                    {formatCurrency(Math.abs(lanc.valor))}
-                  </Text>
-                </View>
-                <View style={styles.colSaldo}>
-                  <Text style={[styles.cellText, styles.textRight]} wrap>
-                    {formatCurrency(saldoAtual)}
-                  </Text>
-                </View>
-              </View>
-            ))}
           </View>
         )}
 

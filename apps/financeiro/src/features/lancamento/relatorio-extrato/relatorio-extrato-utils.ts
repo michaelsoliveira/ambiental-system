@@ -13,6 +13,7 @@ export interface LancamentoExtrato {
   numero: string
   tipo: 'RECEITA' | 'DESPESA' | 'TRANSFERENCIA'
   data: string
+  created_at?: string | null
   data_vencimento?: string | null
   data_pagamento?: string | null
   pago?: boolean

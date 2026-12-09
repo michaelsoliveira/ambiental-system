@@ -10,26 +10,16 @@ import {
 } from '@/components/ui/table'
 import { formatCurrency, formatDate } from '@/lib/export-utils'
 
-interface RelatorioData {
-  lancamentos: Array<{
-    id: string
-    numero: string
-    tipo: 'RECEITA' | 'DESPESA' | 'TRANSFERENCIA'
-    data: string
-    created_at: string
-    data_vencimento: string | null
-    data_pagamento: string | null
-    descricao: string
-    valor: number
-    categoria?: { nome: string } | null
-    parceiro_nome?: string | null
-  }>
-  saldo_anterior: number
-  saldo_final: number
-}
+import {
+  type RelatorioExtratoData,
+  resumirReceitasDespesas,
+  resumoParcelas,
+  rotuloParcela,
+  situacao,
+} from './relatorio-extrato-utils'
 
 interface RelatorioExtratoTableProps {
-  data: RelatorioData
+  data: RelatorioExtratoData
   mostrarSaldoAnterior?: boolean
   periodoLabel?: string
   filtrosAplicados?: string[]
@@ -135,7 +125,7 @@ export function RelatorioExtratoTable({
                 <TableRow key={lanc.id}>
                   <TableCell className="whitespace-nowrap text-xs leading-5">
                     <div>Lançamento: {formatDate(lanc.data)}</div>
-                    <div>Criação: {formatDate(lanc.created_at)}</div>
+                    <div>Criação: {formatDate(lanc.created_at ?? null)}</div>
                     <div>Pagamento: {lanc.data_pagamento ? formatDate(lanc.data_pagamento) : '---'}</div>
                     <div>Vencimento: {lanc.data_vencimento ? formatDate(lanc.data_vencimento) : '---'}</div>
                   </TableCell>

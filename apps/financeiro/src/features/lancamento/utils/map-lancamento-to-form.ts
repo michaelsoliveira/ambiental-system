@@ -74,9 +74,6 @@ export function mapLancamentoToFormValues(initialData?: any): LancamentoFormValu
     forma_parcelamento: initialData?.forma_parcelamento ?? 'UNICA',
     numero_parcelas: initialData?.numero_parcelas?.toString() ?? '1',
     pago: initialData?.pago ?? false,
-    data_pagamento: initialData?.data_pagamento
-      ? toLocalDateString(initialData.data_pagamento)
-      : '',
     status_lancamento: initialData?.status_lancamento ?? 'PENDENTE',
     observacoes: initialData?.observacoes ?? undefined,
     parcelas: (initialData?.parcelas ?? []).map((p: any) => ({

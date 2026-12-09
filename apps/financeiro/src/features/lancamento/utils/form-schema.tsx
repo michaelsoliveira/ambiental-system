@@ -19,7 +19,6 @@ export const lancamentoSchema = z.object({
     .default('1')
     .refine(val => !isNaN(parseInt(val)) && parseInt(val) > 0, 'Número de parcelas deve ser maior que 0'),
   pago: z.boolean().default(false),
-  data_pagamento: z.string().optional(),
   status_lancamento: z.enum(['PENDENTE', 'CONFIRMADO', 'PAGO', 'CANCELADO', 'ATRASADO']).default('PENDENTE'),
   /** Data em que o pagamento ocorreu (obrigatória na prática quando pago=true) */
   data_pagamento: z.string().optional(),
