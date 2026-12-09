@@ -8,6 +8,7 @@ interface UpdateCategoriaData {
   nivel?: number
   parent_id?: string
   ativo?: boolean
+  categoria_fixa?: boolean
 }
 
 export async function updateCategoria(org: string, id: string, data: UpdateCategoriaData) {

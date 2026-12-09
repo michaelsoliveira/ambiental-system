@@ -10,6 +10,7 @@ interface GetCategoriasResponse {
     nivel: number
     parent_id: string | null
     ativo: boolean
+    categoria_fixa: boolean
     created_at: string
     updated_at: string
   }>

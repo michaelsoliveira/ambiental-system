@@ -124,9 +124,20 @@ export async function getLancamentosRelatorio(app: FastifyInstance) {
             })
           : []
         const pagasPorOrigem = new Map<string, number>()
+        const canceladasPorOrigem = new Map<string, number>()
+        const origensComFilhos = new Set(
+          serie.flatMap((x) => (x.lancamento_origem_id ? [x.lancamento_origem_id] : [])),
+        )
         for (const x of serie) {
+          // No modelo legado, o lançamento-origem é só o cabeçalho da série;
+          // somente os filhos representam parcelas efetivamente cobradas.
+          if (!x.lancamento_origem_id && origensComFilhos.has(x.id)) continue
           const k = x.lancamento_origem_id ?? x.id
-          if (ehPago(x)) pagasPorOrigem.set(k, (pagasPorOrigem.get(k) ?? 0) + 1)
+          if (x.status_lancamento === 'CANCELADO') {
+            canceladasPorOrigem.set(k, (canceladasPorOrigem.get(k) ?? 0) + 1)
+          } else if (ehPago(x)) {
+            pagasPorOrigem.set(k, (pagasPorOrigem.get(k) ?? 0) + 1)
+          }
         }
         const semSerie = lancamentos.filter((l: any) => !((l.numero_parcelas ?? 1) > 1 && l.parcela_atual)).map((l: any) => l.id)
         const linhasParcela = semSerie.length
@@ -138,6 +149,7 @@ export async function getLancamentosRelatorio(app: FastifyInstance) {
         const parcelasPorLanc = new Map<string, { total: number; pagas: number; proxima: number | null }>()
         for (const p of linhasParcela) {
           const c = parcelasPorLanc.get(p.lancamento_id) ?? { total: 0, pagas: 0, proxima: null }
+          if (p.status_parcela === 'CANCELADA') continue
           c.total += 1
           if (ehPago(p)) c.pagas += 1
           else c.proxima = c.proxima == null ? p.numero_parcela : Math.min(c.proxima, p.numero_parcela)
@@ -147,7 +159,9 @@ export async function getLancamentosRelatorio(app: FastifyInstance) {
           if ((l.numero_parcelas ?? 1) > 1 && l.parcela_atual) {
             const total = l.numero_parcelas as number
             const pagas = pagasPorOrigem.get(l.lancamento_origem_id ?? l.id) ?? 0
-            l.parcelamento = { atual: l.parcela_atual, total, pagas, restantes: Math.max(0, total - pagas) }
+            const canceladas = canceladasPorOrigem.get(l.lancamento_origem_id ?? l.id) ?? 0
+            const totalAtivo = Math.max(0, total - canceladas)
+            l.parcelamento = { atual: l.parcela_atual, total: totalAtivo, pagas, restantes: Math.max(0, totalAtivo - pagas) }
           } else {
             const c = parcelasPorLanc.get(l.id)
             l.parcelamento =

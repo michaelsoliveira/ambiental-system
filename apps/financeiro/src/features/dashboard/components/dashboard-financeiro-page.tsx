@@ -336,7 +336,9 @@ export function DashboardFinanceiroPage() {
         <MetricCard title="Folha líquida" value={Money({ value: kpis.folha_liquida_mes })} icon={ReceiptText} tone="violet" detail="Conforme status selecionado" />
         <MetricCard title="Parceiros" value={kpis.total_parceiros} icon={WalletCards} tone="amber" detail="Total cadastrado" />
         <MetricCard title="Funcionários ativos" value={kpis.total_funcionarios_ativos} icon={UsersRound} tone="blue" detail="Equipe ativa" />
-        <MetricCard title="Custo fixo" value={Money({ value: custoFixo })} icon={Landmark} tone="violet" detail={detalheFixo} />
+        <MetricCard title="Custo fixo previsto" value={Money({ value: despesasFixas?.total ?? custoFixo })} icon={Landmark} tone="violet" detail={detalheFixo} />
+        <MetricCard title="Custo fixo pago" value={Money({ value: despesasFixas?.pago ?? 0 })} icon={Landmark} tone="emerald" detail="Quitado na competência" />
+        <MetricCard title="Custo fixo em aberto" value={Money({ value: despesasFixas?.em_aberto ?? 0 })} icon={Landmark} tone="amber" detail="A pagar na competência" />
         <MetricCard title="Custo operacional" value={Money({ value: custoOperacional })} icon={Settings2} tone="amber" detail="Categorias operacionais" />
       </div>
 

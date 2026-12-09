@@ -142,6 +142,39 @@ export class AsaasService {
     return response.json()
   }
 
+  async atualizarJurosMulta(
+    paymentId: string,
+    params: {
+      billingType: 'BOLETO' | 'PIX'
+      value: number
+      dueDate: string
+      description: string
+      finePercent?: number | null
+      interestMonthlyPercent?: number | null
+    },
+  ): Promise<void> {
+    const response = await fetch(`${this.baseUrl}/payments/${paymentId}`, {
+      method: 'PUT',
+      headers: {
+        'access_token': this.apiKey,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        billingType: params.billingType,
+        value: params.value,
+        dueDate: params.dueDate,
+        description: params.description,
+        fine: { value: params.finePercent ?? 0, type: 'PERCENTAGE' },
+        interest: { value: params.interestMonthlyPercent ?? 0 },
+      }),
+    })
+
+    if (!response.ok) {
+      const error = await response.text()
+      throw new Error(`Erro ao atualizar juros/multa no Asaas: ${response.status} - ${error}`)
+    }
+  }
+
   async cancelarCobranca(paymentId: string): Promise<void> {
     const response = await fetch(`${this.baseUrl}/payments/${paymentId}`, {
       method: 'DELETE',
