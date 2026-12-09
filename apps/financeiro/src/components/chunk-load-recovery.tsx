@@ -3,31 +3,34 @@
 import { useEffect } from 'react'
 
 const RELOAD_AT_KEY = 'financeiro-chunk-reload-at'
-/** Evita loop se o chunk continuar 404 após um reload. */
+/** Evita loop se o chunk/action continuar inválido após um reload. */
 const RELOAD_COOLDOWN_MS = 15_000
 
-function isChunkLoadFailure(error: unknown): boolean {
-  if (!error) return false
-  const name = typeof error === 'object' && error !== null && 'name' in error
-    ? String((error as { name?: unknown }).name)
-    : ''
-  const message =
-    error instanceof Error
-      ? error.message
-      : typeof error === 'string'
-        ? error
-        : String(error)
+function errorText(error: unknown): string {
+  if (!error) return ''
+  if (error instanceof Error) return `${error.name} ${error.message}`
+  if (typeof error === 'string') return error
+  if (typeof error === 'object' && error !== null && 'message' in error) {
+    return String((error as { message?: unknown }).message)
+  }
+  return String(error)
+}
 
+/** Chunk 404 ou Server Action de outro deploy — mesma causa: cliente desatualizado. */
+export function isStaleDeployClientError(error: unknown): boolean {
+  const text = errorText(error)
   return (
-    name === 'ChunkLoadError' ||
-    /Loading chunk [\w-]+ failed/i.test(message) ||
-    /Failed to fetch dynamically imported module/i.test(message) ||
-    /Importing a module script failed/i.test(message) ||
-    /error loading dynamically imported module/i.test(message)
+    /ChunkLoadError/i.test(text) ||
+    /Loading chunk [\w-]+ failed/i.test(text) ||
+    /Failed to fetch dynamically imported module/i.test(text) ||
+    /Importing a module script failed/i.test(text) ||
+    /error loading dynamically imported module/i.test(text) ||
+    /Failed to find Server Action/i.test(text) ||
+    /older or newer deployment/i.test(text)
   )
 }
 
-function reloadForNewDeploy() {
+export function reloadForNewDeploy() {
   try {
     const last = Number(sessionStorage.getItem(RELOAD_AT_KEY) || '0')
     const now = Date.now()
@@ -40,13 +43,13 @@ function reloadForNewDeploy() {
 }
 
 /**
- * Após um deploy, o HTML/JS em cache aponta para chunks com hash antigo.
- * Sem isso o usuário vê "Application error" / ChunkLoadError 404 até um hard refresh.
+ * Após um deploy, o HTML/JS em cache aponta para chunks/actions com hash antigo.
+ * Sem isso: ChunkLoadError 404 ou "Failed to find Server Action" no login.
  */
 export function ChunkLoadRecovery() {
   useEffect(() => {
     function onError(event: ErrorEvent) {
-      if (isChunkLoadFailure(event.error)) {
+      if (isStaleDeployClientError(event.error)) {
         reloadForNewDeploy()
         return
       }
@@ -61,7 +64,7 @@ export function ChunkLoadRecovery() {
     }
 
     function onRejection(event: PromiseRejectionEvent) {
-      if (isChunkLoadFailure(event.reason)) {
+      if (isStaleDeployClientError(event.reason)) {
         reloadForNewDeploy()
       }
     }
