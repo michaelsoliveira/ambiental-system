@@ -447,6 +447,7 @@ model CategoriaFinanceira {
   nivel     Int           @default(1)
   parent_id String?       @db.Uuid
   ativo     Boolean       @default(true)
+  categoria_fixa Boolean  @default(false)
 
   organization           Organization           @relation(fields: [organization_id], references: [id], onDelete: Cascade)
   parent                 CategoriaFinanceira?   @relation("SubcategoriasDe", fields: [parent_id], references: [id], onDelete: SetNull)

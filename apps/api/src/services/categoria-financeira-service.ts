@@ -10,6 +10,7 @@ export const categoriaFinanceiraCreateSchema = z.object({
     tipo: z.enum(['RECEITA', 'DESPESA']),
     parent_id: z.string().uuid().optional(),
     ativo: z.boolean().default(true),
+    categoria_fixa: z.boolean().default(false),
   });
 
 export const categoriaFinanceiraUpdateSchema = categoriaFinanceiraCreateSchema.partial()
@@ -23,6 +24,7 @@ export const categoriaFinanceiraResponseSchema = z.object({
   nivel: z.number(),
   parent_id: z.string().uuid().nullable(),
   ativo: z.boolean(),
+  categoria_fixa: z.boolean(),
   created_at: z.date(),
   updated_at: z.date(),
 })
@@ -116,6 +118,7 @@ export class CategoriaFinanceiraService {
       const categoria = await prisma.categoriaFinanceira.create({
         data: {
           ...data,
+          categoria_fixa: data.tipo === 'DESPESA' && data.categoria_fixa,
           organization_id: organizationId,
         },
       })
@@ -136,7 +139,14 @@ export class CategoriaFinanceiraService {
   
       await prisma.categoriaFinanceira.update({
         where: { id },
-        data,
+        data: {
+          ...data,
+          // Uma receita nunca deve permanecer classificada como custo fixo.
+          categoria_fixa:
+            (data.tipo ?? categoria.tipo) === 'DESPESA'
+              ? data.categoria_fixa
+              : false,
+        },
       })
   
       return id
@@ -165,6 +175,7 @@ export class CategoriaFinanceiraService {
         nivel: categoria.nivel,
         parent_id: categoria.parent_id,
         ativo: categoria.ativo,
+        categoria_fixa: categoria.categoria_fixa,
         created_at: categoria.created_at,
         updated_at: categoria.updated_at,
       }

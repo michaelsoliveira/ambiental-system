@@ -17,6 +17,7 @@ import {
   FormMessage,
 } from '@/components/ui/form'
 import { Input } from '@/components/ui/input'
+import { Checkbox } from '@/components/ui/checkbox'
 import {
   Select,
   SelectContent,
@@ -36,6 +37,7 @@ const categoriaSchema = z.object({
   nivel: z.coerce.number().default(1),
   parent_id: z.string().uuid().optional().or(z.literal('')),
   ativo: z.boolean().default(true),
+  categoria_fixa: z.boolean().default(false),
 })
 
 type CategoriaFormData = z.infer<typeof categoriaSchema>
@@ -71,6 +73,7 @@ export function CategoriaForm({ categoriaId, onSuccess }: CategoriaFormProps) {
       nivel: 1,
       parent_id: '',
       ativo: true,
+      categoria_fixa: false,
     },
   })
 
@@ -86,6 +89,7 @@ export function CategoriaForm({ categoriaId, onSuccess }: CategoriaFormProps) {
         nivel: categoria.nivel,
         parent_id: categoria.parent_id || '',
         ativo: categoria.ativo,
+        categoria_fixa: categoria.categoria_fixa ?? false,
       })
     }
   }, [categoria, form])
@@ -93,6 +97,7 @@ export function CategoriaForm({ categoriaId, onSuccess }: CategoriaFormProps) {
   useEffect(() => {
     // Atualizar lista de categorias pai quando tipo mudar
     form.setValue('parent_id', '')
+    if (tipo !== 'DESPESA') form.setValue('categoria_fixa', false)
   }, [tipo, form])
 
   const onSubmit = (data: CategoriaFormData) => {
@@ -240,6 +245,24 @@ export function CategoriaForm({ categoriaId, onSuccess }: CategoriaFormProps) {
             )}
           />
         </div>
+
+        {tipo === 'DESPESA' && (
+          <FormField
+            control={form.control}
+            name="categoria_fixa"
+            render={({ field }) => (
+              <FormItem className="flex flex-row items-center gap-3 space-y-0 rounded-md border p-3">
+                <FormControl>
+                  <Checkbox checked={field.value} onCheckedChange={field.onChange} />
+                </FormControl>
+                <div className="space-y-1 leading-none">
+                  <FormLabel>Despesa fixa</FormLabel>
+                  <p className="text-sm text-muted-foreground">Inclui os lançamentos desta categoria no custo fixo do dashboard.</p>
+                </div>
+              </FormItem>
+            )}
+          />
+        )}
 
         <div className="flex justify-end gap-2">
           <Button

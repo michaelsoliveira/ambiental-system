@@ -225,7 +225,7 @@ export class DashboardFinanceiroService {
       }),
     )
 
-    const despesasFixas = await this.getDespesasFixas(organizationId, monthStart, monthEnd, statusWhere)
+    const despesasFixas = await this.getDespesasFixas(organizationId, monthStart, monthEnd)
 
     return {
       despesas_fixas: despesasFixas,
@@ -251,30 +251,28 @@ export class DashboardFinanceiroService {
     organizationId: string,
     monthStart: Date,
     monthEnd: Date,
-    statusWhere: Record<string, unknown>,
   ) {
-    const semAcento = (t: string) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
     const categorias = await prisma.categoriaFinanceira.findMany({
       where: { organization_id: organizationId },
-      select: { id: true, nome: true, parent_id: true },
+      select: { id: true, nome: true, parent_id: true, categoria_fixa: true },
     })
     const porId = new Map(categorias.map((c) => [c.id, c]))
-    const ehFixa = (id: string) => {
-      let c = porId.get(id)
-      const vistos = new Set<string>()
-      while (c && !vistos.has(c.id)) {
-        if (semAcento(c.nome).includes('fix')) return true
-        vistos.add(c.id)
-        c = c.parent_id ? porId.get(c.parent_id) : undefined
-      }
-      return false
-    }
-    const idsFixas = categorias.filter((c) => ehFixa(c.id)).map((c) => c.id)
+    const idsFixas = categorias
+      .filter((categoria) => {
+        let atual: typeof categoria | undefined = categoria
+        const vistos = new Set<string>()
+        while (atual && !vistos.has(atual.id)) {
+          if (atual.categoria_fixa) return true
+          vistos.add(atual.id)
+          atual = atual.parent_id ? porId.get(atual.parent_id) : undefined
+        }
+        return false
+      })
+      .map((categoria) => categoria.id)
 
     const lancamentos = await prisma.lancamento.findMany({
       where: {
         organization_id: organizationId,
-        ...statusWhere,
         tipo: 'DESPESA',
         data: { gte: monthStart, lte: monthEnd },
         OR: [
