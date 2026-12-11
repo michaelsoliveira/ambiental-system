@@ -121,14 +121,15 @@ export class DashboardFinanceiroService {
           orderBy: { created_at: 'desc' },
           take: 8,
         }),
-        (prisma as any).folhaPagamento.findFirst({
+        (prisma as any).folhaPagamento.aggregate({
           where: folhaWhere,
+          _sum: { total_liquido: true },
         }),
       ])
 
     const receita = Number(receitasMes._sum.valor ?? 0)
     const despesa = Number(despesasMes._sum.valor ?? 0)
-    const folhaLiquida = Number(folhaMes?.total_liquido ?? 0)
+    const folhaLiquida = Number(folhaMes?._sum?.total_liquido ?? 0)
 
     return {
       kpis: {
@@ -339,12 +340,11 @@ export class DashboardFinanceiroService {
       where.status = folhaStatus
     }
 
-    const folha = await (prisma as any).folhaPagamento.findFirst({
+    const folhas = await (prisma as any).folhaPagamento.findMany({
       where,
-      include: { itens: true },
     })
 
-    if (!folha) {
+    if (folhas.length === 0) {
       return {
         competencia,
         total_proventos: 0,
@@ -355,17 +355,23 @@ export class DashboardFinanceiroService {
       }
     }
 
-    const resumoEncargos = folha.itens
-      .filter((item: any) => item.natureza === 'ENCARGO')
-      .reduce((acc: number, item: any) => acc + Number(item.valor), 0)
+    const total = folhas.reduce(
+      (acc: { proventos: number; descontos: number; encargos: number; liquido: number }, folha: any) => ({
+        proventos: acc.proventos + Number(folha.total_proventos ?? 0),
+        descontos: acc.descontos + Number(folha.total_descontos ?? 0),
+        encargos: acc.encargos + Number(folha.total_encargos ?? 0),
+        liquido: acc.liquido + Number(folha.total_liquido ?? 0),
+      }),
+      { proventos: 0, descontos: 0, encargos: 0, liquido: 0 },
+    )
 
     return {
       competencia,
-      total_proventos: Number(folha.total_proventos),
-      total_descontos: Number(folha.total_descontos),
-      total_encargos: Number(folha.total_encargos || resumoEncargos),
-      total_liquido: Number(folha.total_liquido),
-      status: folha.status,
+      total_proventos: total.proventos,
+      total_descontos: total.descontos,
+      total_encargos: total.encargos,
+      total_liquido: total.liquido,
+      status: folhas.length === 1 ? folhas[0].status : 'MÚLTIPLAS',
     }
   }
 }

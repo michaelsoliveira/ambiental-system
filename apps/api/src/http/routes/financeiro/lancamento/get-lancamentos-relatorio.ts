@@ -24,6 +24,7 @@ export async function getLancamentosRelatorio(app: FastifyInstance) {
             // Filtros de data
             data_inicio: z.string().optional(),
             data_fim: z.string().optional(),
+            filtrar_por: z.enum(['data', 'data_vencimento', 'data_pagamento']).optional(),
             descricao: z.string().optional(),
             conta_bancaria_id: z.string().uuid().optional(),
             categoria_id: z.string().uuid().optional(),
@@ -61,7 +62,7 @@ export async function getLancamentosRelatorio(app: FastifyInstance) {
 
         // Filtros base usados no relatório
         const baseFilters: any = {
-          filtrar_por: 'data',
+          filtrar_por: filters.filtrar_por ?? 'data',
           descricao: filters.descricao?.trim() || undefined,
           conta_bancaria_id: filters.conta_bancaria_id,
           categoria_id: filters.categoria_id,

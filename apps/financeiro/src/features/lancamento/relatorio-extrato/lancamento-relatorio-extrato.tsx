@@ -43,6 +43,7 @@ import { RelatorioExtratoTable } from './relatorio-extrato-table'
 
 const relatorioSchema = z.object({
   periodo_tipo: z.enum(['datas', 'mes_ano']).default('datas'),
+  tipo_data: z.enum(['data', 'data_vencimento', 'data_pagamento']).default('data'),
   data_inicio: z.string().optional(),
   data_fim: z.string().optional(),
   mes: z.string().optional(),
@@ -214,6 +215,7 @@ export function LancamentoRelatorioExtrato() {
       
       // Garantir que os valores "all-*" sejam removidos antes de enviar
       const cleanFilters = {
+        filtrar_por: filters.tipo_data,
         data_inicio,
         data_fim,
         descricao: filters.descricao?.trim() || undefined,
@@ -251,6 +253,7 @@ export function LancamentoRelatorioExtrato() {
     resolver: zodV4Resolver(relatorioSchema) as any,
     defaultValues: {
       periodo_tipo: 'datas',
+      tipo_data: 'data',
       data_inicio: '',
       data_fim: '',
       mes: undefined,
@@ -512,6 +515,7 @@ export function LancamentoRelatorioExtrato() {
         <h2 className="text-lg font-semibold mb-4">Filtros do Relatório</h2>
         <Form {...form}>
           <form onSubmit={form.handleSubmit(onSubmit, onInvalidSubmit)} className="space-y-4">
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
             {/* Tipo de Período */}
             <FormField
               control={form.control}
@@ -534,6 +538,29 @@ export function LancamentoRelatorioExtrato() {
                 </FormItem>
               )}
             />
+            <FormField
+              control={form.control}
+              name="tipo_data"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Tipo de Data</FormLabel>
+                  <Select onValueChange={field.onChange} value={field.value}>
+                    <FormControl>
+                      <SelectTrigger className="w-48">
+                        <SelectValue placeholder="Selecione o tipo de data" />
+                      </SelectTrigger>
+                    </FormControl>
+                    <SelectContent>
+                      <SelectItem value="data_vencimento">Data de vencimento</SelectItem>
+                      <SelectItem value="data_pagamento">Data de pagamento</SelectItem>
+                      <SelectItem value="data">Data de lançamento</SelectItem>
+                    </SelectContent>
+                  </Select>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
               {/* Campos condicionais baseado no tipo de período */}
