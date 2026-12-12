@@ -27,22 +27,21 @@ export async function authenticateWithPassword(app: FastifyInstance) {
             const { email, password } = request.body
 
             const user = await getUserByEmail(email)
-            if (!user) {
+            // Sem hash (conta OAuth / seed): bcrypt.compare(null) estoura 500
+            if (!user?.password) {
                 return reply.status(400).send({ error: 'Invalid Credentials' });
             }
 
-            const isValidPassword = await compare(password, user.password!)
+            const isValidPassword = await compare(password, user.password)
 
             if (!isValidPassword) {
                 return reply.status(400).send({ error: 'Invalid Credentials' });
             }
 
-            const token = await reply.jwtSign({
-                sub: user.id,
-                sign: {
-                    expiresIn: '1d'
-                }
-            })
+            const token = await reply.jwtSign(
+                { sub: user.id },
+                { sign: { expiresIn: '1d' } },
+            )
 
             return reply.status(200).send({ token });
         }

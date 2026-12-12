@@ -35,6 +35,20 @@ export const errorHandler: FastifyErrorHandler = (error, request, reply) => {
     })
   }
 
+  const statusCode = (error as { statusCode?: number }).statusCode
+  // Bots/probes com Content-Type inválido (ex.: text/xml) → 415, não 500
+  if (statusCode === 415 || (error as { code?: string }).code === 'FST_ERR_CTP_INVALID_MEDIA_TYPE') {
+    return reply.status(415).send({
+      message: 'Unsupported Media Type. Use application/json.',
+    })
+  }
+
+  if (statusCode && statusCode >= 400 && statusCode < 500) {
+    return reply.status(statusCode).send({
+      message: error.message,
+    })
+  }
+
   console.error(error)
 
   // send error to some observability platform

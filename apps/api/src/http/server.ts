@@ -197,7 +197,7 @@ app.register(fastifySwaggerUI, {
 })
 
 app.register(fastifyJwt, {
-  secret: 'my-jwt-secret'
+  secret: env.JWT_SECRET,
 })
 app.register(fastifyCors, {
   // origin: true,
